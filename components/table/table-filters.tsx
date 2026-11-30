@@ -1,5 +1,10 @@
+// FILE: components/table/table-filters.tsx - TWO DROPDOWNS (price range, 24h volume range) + a
+// reset button. KEYWORDS: controlled Select (value + onValueChange), option VALUES are the strings
+// the table's filter switch expects, props-down/events-up (no state here).
+// 'use client'.
 'use client';
 
+// Select primitives (Radix Select via the UI kit): root, content, item, trigger, value.
 import {
   Select,
   SelectContent,
@@ -7,9 +12,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+// Reset button + icon.
 import { Button } from '@/components/ui/button';
 import { RotateCcw } from 'lucide-react';
 
+// Props: the two selected values and their change callbacks, plus onReset.
 interface TableFiltersProps {
   priceRange: string;
   volumeRange: string;
@@ -18,6 +25,7 @@ interface TableFiltersProps {
   onReset: () => void;
 }
 
+// TableFilters: purely controlled; the parent (TradingTable) owns the state.
 export function TableFilters({
   priceRange,
   volumeRange,
@@ -25,8 +33,11 @@ export function TableFilters({
   onVolumeRangeChange,
   onReset,
 }: TableFiltersProps) {
+  // RENDER: row with two dropdowns and an icon button.
   return (
     <div className="flex items-center gap-3">
+      {/* Price filter: value strings ('under-1', '1-10', '10-100', 'over-100') must match */}
+      {/* the switch cases in trading-table.tsx's filteredTokens. */}
       {/* Price Range Filter */}
       <Select value={priceRange} onValueChange={onPriceRangeChange}>
         <SelectTrigger className="w-[180px] bg-white/5 border-white/10 text-white">
@@ -41,6 +52,7 @@ export function TableFilters({
         </SelectContent>
       </Select>
 
+      {/* Volume filter: 'under-1m' ... 'over-100m' (again matched in the parent's switch). */}
       {/* Volume Range Filter */}
       <Select value={volumeRange} onValueChange={onVolumeRangeChange}>
         <SelectTrigger className="w-[180px] bg-white/5 border-white/10 text-white">
@@ -55,6 +67,8 @@ export function TableFilters({
         </SelectContent>
       </Select>
 
+      {/* Reset: calls onReset (the parent sets both filters back to 'all' and clears the */}
+      {/* search). */}
       {/* Reset Button */}
       <Button
         variant="outline"

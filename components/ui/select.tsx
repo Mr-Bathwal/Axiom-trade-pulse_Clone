@@ -1,17 +1,32 @@
+// FILE: components/ui/select.tsx - STYLED DROPDOWN (select) BUILT ON RADIX SELECT; used by the
+// table's price/volume filters.
+// KEYWORDS: Radix compound component (Root, Trigger, Value, Content, Item, Group, Label, Separator,
+// scroll buttons), forwardRef on every part, Portal (renders the menu outside the DOM tree so it is
+// not clipped), `position='popper'` (floating positioning), CSS variables supplied by Radix
+// (--radix-select-trigger-width ...).
+// WHY Radix (cross-Q): a native <select> cannot be styled; Radix gives a fully custom, keyboard-
+// accessible listbox (typeahead, arrow keys, aria roles).
+// 'use client': Radix uses state and DOM events.
 "use client"
 
 import * as React from "react"
+// Radix Select primitives.
 import * as SelectPrimitive from "@radix-ui/react-select"
+// Icons for the trigger chevron, scroll arrows and the selected-item tick.
 import { Check, ChevronDown, ChevronUp } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
+// Select = Radix Root unchanged: holds the value state (controlled via value/onValueChange).
 const Select = SelectPrimitive.Root
 
+// Group: groups items under a label.
 const SelectGroup = SelectPrimitive.Group
 
+// Value: shows the currently selected item's text inside the trigger.
 const SelectValue = SelectPrimitive.Value
 
+// SelectTrigger: the button that opens the menu (shows the value + a chevron icon).
 const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
@@ -32,6 +47,7 @@ const SelectTrigger = React.forwardRef<
 ))
 SelectTrigger.displayName = SelectPrimitive.Trigger.displayName
 
+// Scroll-up / scroll-down arrows shown at the edges when the list is taller than the viewport.
 const SelectScrollUpButton = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.ScrollUpButton>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollUpButton>
@@ -67,10 +83,13 @@ const SelectScrollDownButton = React.forwardRef<
 SelectScrollDownButton.displayName =
   SelectPrimitive.ScrollDownButton.displayName
 
+// SelectContent: the floating menu. `position='popper'` anchors it to the trigger; extra classes
+// make its width at least the trigger's width.
 const SelectContent = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
 >(({ className, children, position = "popper", ...props }, ref) => (
+  // Portal: render outside the parent so it is never clipped by overflow:hidden.
   <SelectPrimitive.Portal>
     <SelectPrimitive.Content
       ref={ref}
@@ -99,6 +118,7 @@ const SelectContent = React.forwardRef<
 ))
 SelectContent.displayName = SelectPrimitive.Content.displayName
 
+// SelectLabel: a non-selectable heading inside the list.
 const SelectLabel = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Label>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
@@ -111,6 +131,7 @@ const SelectLabel = React.forwardRef<
 ))
 SelectLabel.displayName = SelectPrimitive.Label.displayName
 
+// SelectItem: one option; a check mark (ItemIndicator) appears on the selected one.
 const SelectItem = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
@@ -133,6 +154,7 @@ const SelectItem = React.forwardRef<
 ))
 SelectItem.displayName = SelectPrimitive.Item.displayName
 
+// SelectSeparator: a thin divider line between groups.
 const SelectSeparator = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Separator>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>
@@ -145,6 +167,8 @@ const SelectSeparator = React.forwardRef<
 ))
 SelectSeparator.displayName = SelectPrimitive.Separator.displayName
 
+// Export every part so callers compose
+// <Select><SelectTrigger/><SelectContent><SelectItem/>...</SelectContent></Select>.
 export {
   Select,
   SelectGroup,

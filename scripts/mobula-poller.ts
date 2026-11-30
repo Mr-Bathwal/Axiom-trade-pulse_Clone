@@ -14,6 +14,19 @@
 // RUN: `npm run poller`. FLOW: fetch pairs -> skip ids already seen -> map to the app's Token shape
 // -> publish to Pusher
 // -> Pusher pushes it over WebSockets to every browser on the Pulse page.
+// CROSS-QUESTIONS ON THIS FILE (brief answers):
+//  Q: What is this process and where does it run?  A: a long-running Node script (`npm run poller`,
+// executed by tsx) that is NOT part of the Next.js server. It polls public APIs and PUBLISHES new
+// tokens to Pusher, which pushes them to every open /pulse tab.
+//  Q: Why polling and not webhooks?  A: free APIs (DEXScreener, CoinGecko) offer no push, so we
+// poll; the webhook route (/api/broadcast) exists for providers that DO push (Mobula).
+//  Q: How are duplicates avoided?  A: an in-memory Set of seen ids; the first batch is loaded
+// silently at startup so we do not 'broadcast' tokens that already existed. LIMIT: the Set is lost
+// on restart.
+//  Q: What if the poll takes longer than the interval?  A: setInterval would start an overlapping
+// run; a recursive setTimeout (schedule the next run after the previous finishes) would be safer.
+//  Q: Naming oddity?  A: types and log text still say 'Mobula' from an earlier integration; the
+// sources are now DEXScreener + CoinGecko.
 /**
  * Free Token Discovery Poller
  * 
@@ -43,6 +56,8 @@ const DEXSCREENER_API = 'https://api.dexscreener.com/latest/dex';
 // CoinGecko: the fallback source.
 const COINGECKO_API = 'https://api.coingecko.com/api/v3';
 // Poll every 45 seconds to respect free-tier rate limits.
+// WHY 45 s (cross-Q): the free tiers are rate limited (CoinGecko especially); polling more often
+// risks 429 responses.
 const POLL_INTERVAL = 45000; // 45 seconds (to respect free tier rate limits)
 // Chain to focus on.
 const BLOCKCHAIN = 'solana'; // Focus on Solana chain
@@ -61,6 +76,7 @@ const pusher = new Pusher({
 // Track seen token IDs to avoid duplicates
 // A Set gives O(1) has/add. It lives in memory, so it resets when the script restarts (hence the
 // priming step in initializeSeenTokens).
+// In-memory only: a restart forgets which tokens were seen (the startup priming step re-seeds it).
 const seenTokenIds = new Set<string>();
 
 // The loose shape of an incoming token: every field is optional because different APIs name things
@@ -85,6 +101,8 @@ interface MobulaToken {
 }
 
 // fetchNewlyCreatedTokens: get tokens from the primary source, falling back on failure.
+// Fallback chain: DEXScreener first; if it fails or returns nothing, CoinGecko; if that fails too,
+// an empty list (the loop then simply reports 'No new tokens').
 async function fetchNewlyCreatedTokens(): Promise<MobulaToken[]> {
   // try/catch: any failure falls back to CoinGecko.
   try {
@@ -142,6 +160,7 @@ async function fetchNewlyCreatedTokens(): Promise<MobulaToken[]> {
     }
     
     // Non-OK or empty: fall back to CoinGecko.
+    // Reached when DEXScreener answered but with no pairs / a non-OK status.
     console.warn(`⚠️  DEXScreener returned ${response.status}, trying CoinGecko...`);
     // Return whatever the fallback returns.
     return await fetchFromCoinGecko();
@@ -191,6 +210,8 @@ async function fetchFromCoinGecko(): Promise<MobulaToken[]> {
       // holders is random demo data.
       holders: Math.floor(Math.random() * 10000),
       // (The chain here is labelled 'ethereum', which is inconsistent with the rest of the file.)
+      // HONEST NOTE: the CoinGecko fallback tags tokens 'ethereum', while the rest of the app (and
+      // the DEXScreener path) is Solana - an inconsistency of the demo data.
       blockchain: 'ethereum',
       logo: coin.image,
       createdAt: new Date().toISOString()
@@ -219,6 +240,7 @@ async function broadcastNewToken(token: MobulaToken) {
       volume24h: token.volume24h || token.volume || 0,
       marketCap: token.marketCap || token.market_cap || 0,
       liquidity: token.liquidity || (token.volume24h || token.volume || 0) * 0.3,
+      // holders is random (demo data), like the webhook route.
       holders: token.holders || Math.floor(Math.random() * 10000),
       chain: token.blockchain || BLOCKCHAIN,
       logo: token.logo || token.image || '',
@@ -232,6 +254,8 @@ async function broadcastNewToken(token: MobulaToken) {
     // to 'pulse', and the browser hook binds to 'token.created'.
     // Trigger Pusher event
     // await so errors are caught below.
+    // Same event name and channel as /api/broadcast, so the browser hook cannot tell which
+    // publisher sent it.
     await pusher.trigger('pulse', 'token.created', formattedToken);
     
     console.log(`✅ Broadcasted ${formattedToken.symbol} successfully`);
@@ -243,6 +267,7 @@ async function broadcastNewToken(token: MobulaToken) {
 
 // pollAndBroadcast: one polling cycle.
 async function pollAndBroadcast() {
+  // Log text still says 'Mobula' (historical).
   console.log('\n🔄 Polling Mobula for new tokens...');
   
   // Fetch the current tokens.
@@ -277,6 +302,8 @@ async function pollAndBroadcast() {
     
     // Wait 500 ms between broadcasts to avoid rate limits.
     // Small delay between broadcasts to avoid rate limits
+    // A 500 ms pause between publishes spreads the load (Pusher also has per-second message
+    // limits).
     await new Promise(resolve => setTimeout(resolve, 500));
   }
   
@@ -342,11 +369,14 @@ async function main() {
   // Then repeat every 45 seconds.
   // Then poll at interval
   // setInterval keeps the Node process alive and calls pollAndBroadcast on a timer.
+  // setInterval: runs pollAndBroadcast every 45 s. Note it does not wait for the previous run to
+  // finish.
   setInterval(pollAndBroadcast, POLL_INTERVAL);
 }
 
 // GRACEFUL SHUTDOWN: handle Ctrl+C (SIGINT).
 // Handle graceful shutdown
+// SIGINT = Ctrl+C, SIGTERM = a process manager asking us to stop: log and exit(0) cleanly.
 process.on('SIGINT', () => {
   console.log('\n\n👋 Shutting down token poller...');
   process.exit(0);

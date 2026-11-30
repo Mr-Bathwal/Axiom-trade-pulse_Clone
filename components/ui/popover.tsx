@@ -1,3 +1,7 @@
+// FILE: components/ui/popover.tsx - popover pieces on Radix Popover (click-to-open floating panel;
+// used by TokenQuickInfo). KEYWORDS: Root/Trigger/Anchor/Content/Portal, `align` and `sideOffset`
+// positioning, focus management and Escape handled by Radix.
+// 'use client'.
 "use client"
 
 import * as React from "react"
@@ -5,16 +9,19 @@ import * as PopoverPrimitive from "@radix-ui/react-popover"
 
 import { cn } from "@/lib/utils"
 
+// Re-exported Radix parts (Anchor lets a popover attach to a different element than its trigger).
 const Popover = PopoverPrimitive.Root
 
 const PopoverTrigger = PopoverPrimitive.Trigger
 
 const PopoverAnchor = PopoverPrimitive.Anchor
 
+// PopoverContent defaults: centred alignment, 4px offset, 288px wide.
 const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>
 >(({ className, align = "center", sideOffset = 4, ...props }, ref) => (
+  // Portal: rendered outside the DOM hierarchy so it floats above everything.
   <PopoverPrimitive.Portal>
     <PopoverPrimitive.Content
       ref={ref}

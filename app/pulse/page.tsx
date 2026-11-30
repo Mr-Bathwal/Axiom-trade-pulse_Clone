@@ -108,8 +108,9 @@ export default function PulsePage() {
     refetchInterval: 30000,
   });
 
-  // Copy fresh REST data into Redux (setTokens replaces the list; favourites are preserved by the
-  // reducer).
+  // Copy fresh REST data into Redux. NOTE: setTokens REPLACES the whole list, so any isFavorite
+  // flags and any tokens that arrived over the WebSocket since the last fetch are discarded
+  // whenever the REST data changes.
   useEffect(() => {
     if (data) {
       dispatch(setTokens(data));

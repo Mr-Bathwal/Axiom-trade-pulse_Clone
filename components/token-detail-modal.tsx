@@ -1,3 +1,17 @@
+// =====================================================================================
+// FILE: components/token-detail-modal.tsx  -  A "TOKEN DETAILS" DIALOG (price, stats, tabs, copy /
+// share / favourite)
+// =====================================================================================
+// KEYWORDS: Radix-style Dialog primitive (accessible modal: focus trap, Escape, aria), controlled
+// component (isOpen / onClose / token props), early return for a null token, Clipboard API, Web
+// Share API with a clipboard fallback, Tabs, small helper component (InfoRow).
+// HONEST NOTES: (1) this component is NOT mounted by any page in this repo - it is an unused/ready-
+// to-wire component. (2) The 'Chart' tab is a placeholder ('waiting for live data'), despite the
+// header comment about lazy-loaded charts. (3) 'Last updated' shows the time of the RENDER (new
+// Date()), not the time of the data. (4) The explorer button opens Etherscan with `token.id`, but
+// ids here are list positions / Solana-style tokens, so that link is illustrative only.
+// WHY a modal for details (cross-Q): keeps the table context visible behind it and lets the same
+// Token object (already in Redux) be shown in more detail without a new route.
 /**
  * Token Detail Modal Component
  * 
@@ -17,10 +31,17 @@
  * @performance Lazy loads chart data only when modal is opened
  */
 
+// 'use client': state + clipboard / share APIs + the dialog primitive need the browser.
 'use client';
 
+// The shared Token type (symbol, name, price, change, volume, market cap, liquidity, holders, logo,
+// category, isFavorite).
 import { Token } from '@/store/tokensSlice';
+// Display formatters ($ price, +x.xx %, compact numbers like 1.2M).
 import { formatPrice, formatPercentage, formatNumber } from '@/lib/utils';
+// Dialog building blocks from our UI kit (wrapping Radix Dialog): root, content panel, header,
+// title and description. WHY a primitive (cross-Q): focus trapping, Escape-to-close, scroll lock
+// and ARIA roles for free.
 import {
   Dialog,
   DialogContent,
@@ -28,6 +49,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+// Button, Badge and Tabs from the UI kit; next/image for the logo; Lucide icons for the stats;
+// useState for the local UI state.
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -47,6 +70,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 
+// Props contract: which token (null = none selected), whether it is open, and callbacks. The
+// component owns NO open/closed state - the parent does (a 'controlled' dialog).
 interface TokenDetailModalProps {
   /** The token to display details for */
   token: Token | null;
@@ -64,28 +89,38 @@ interface TokenDetailModalProps {
  * Full-featured modal dialog displaying comprehensive token information
  * including real-time price data, charts, stats, and trading actions.
  */
+// TokenDetailModal.
 export function TokenDetailModal({
   token,
   isOpen,
   onClose,
   onToggleFavorite,
 }: TokenDetailModalProps) {
+  // activeTab: which tab is showing (Overview / Chart / Info).
   const [activeTab, setActiveTab] = useState('overview');
+  // copied: shows 'Copied!' briefly after the address is copied.
   const [copied, setCopied] = useState(false);
 
+  // EARLY RETURN after the hooks: with no token there is nothing to render. (Hooks must be called
+  // BEFORE this return so their order never changes between renders.)
   // Handle null token case
   if (!token) return null;
 
+  // Sign of the 24h change: drives badge variants and the trend arrow.
   const isPositive = token.priceChange24h >= 0;
 
   /**
    * Copy token address to clipboard
    */
+  // handleCopyAddress: copy the token id to the clipboard.
   const handleCopyAddress = async () => {
     try {
+      // navigator.clipboard.writeText returns a Promise (requires HTTPS or localhost).
       await navigator.clipboard.writeText(token.id);
       setCopied(true);
+      // Reset the 'Copied!' label after 2 s.
       setTimeout(() => setCopied(false), 2000);
+    // Clipboard can be blocked; log and carry on.
     } catch (err) {
       console.error('Failed to copy address:', err);
     }
@@ -94,7 +129,9 @@ export function TokenDetailModal({
   /**
    * Handle share action
    */
+  // handleShare: use the native Web Share sheet where it exists (mostly mobile).
   const handleShare = async () => {
+    // The share payload: title, text with the current price, and the page URL.
     const shareData = {
       title: `${token.name} (${token.symbol})`,
       text: `Check out ${token.name} on Axiom Trade - Current price: ${formatPrice(token.price)}`,
@@ -102,8 +139,10 @@ export function TokenDetailModal({
     };
 
     try {
+      // Feature-detect `navigator.share`...
       if (navigator.share) {
         await navigator.share(shareData);
+      // ...otherwise fall back to copying the text + link to the clipboard and telling the user.
       } else {
         // Fallback: copy to clipboard
         await navigator.clipboard.writeText(
@@ -116,13 +155,19 @@ export function TokenDetailModal({
     }
   };
 
+  // RENDER: Dialog (controlled by isOpen; onOpenChange fires when the user presses Escape or clicks
+  // outside) > DialogContent > header, price section, tabs.
   return (
+    // Dialog root: `open={isOpen}`, `onOpenChange={onClose}`.
     <Dialog open={isOpen} onOpenChange={onClose}>
+      {/* Content panel: max width, scrolls internally if taller than 90% of the viewport. */}
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-[#0f0f14] border-white/10">
+        {/* Header with the token identity and the action buttons. */}
         <DialogHeader>
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
               {/* Token Logo */}
+              {/* Logo, or gradient initials when there is no logo. */}
               {token.logo ? (
                 <Image
                   src={token.logo}
@@ -138,13 +183,17 @@ export function TokenDetailModal({
               )}
 
               {/* Token Name & Symbol */}
+              {/* Name + symbol badge + shortened id with a copy button. */}
               <div>
+                {/* DialogTitle (also the accessible name of the dialog). */}
                 <DialogTitle className="text-2xl font-bold text-white flex items-center gap-2">
                   {token.name}
                   <Badge variant={isPositive ? 'default' : 'destructive'}>
                     {token.symbol}
                   </Badge>
                 </DialogTitle>
+                {/* DialogDescription (the accessible description): shortened id like */}
+                {/* 'abc123...f9e2' and the copy control. */}
                 <DialogDescription className="flex items-center gap-2 mt-1">
                   <span className="text-xs text-white/50 font-mono">
                     {token.id.slice(0, 6)}...{token.id.slice(-4)}
@@ -156,6 +205,7 @@ export function TokenDetailModal({
                   >
                     <Copy className="w-3 h-3" />
                   </button>
+                  {/* 'Copied!' confirmation. */}
                   {copied && (
                     <span className="text-xs text-green-500">Copied!</span>
                   )}
@@ -164,6 +214,8 @@ export function TokenDetailModal({
             </div>
 
             {/* Action Buttons */}
+            {/* Action buttons: favourite (optional callback via `?.()`), share, open */}
+            {/* explorer. */}
             <div className="flex items-center gap-2">
               <Button
                 variant="ghost"
@@ -171,6 +223,7 @@ export function TokenDetailModal({
                 onClick={() => onToggleFavorite?.(token.id)}
                 title="Add to favorites"
               >
+                {/* Heart fills pink when the token is a favourite. */}
                 <Heart
                   className={`w-4 h-4 ${
                     token.isFavorite ? 'fill-pink-500 text-pink-500' : ''
@@ -200,11 +253,14 @@ export function TokenDetailModal({
         </DialogHeader>
 
         {/* Price Section */}
+        {/* PRICE SECTION: big price, change badge, 'last updated', then four stat cards. */}
         <div className="space-y-4 pt-4 border-t border-white/10">
+          {/* Price row. */}
           <div className="flex items-baseline gap-3">
             <span className="text-4xl font-bold text-white font-mono">
               {formatPrice(token.price)}
             </span>
+            {/* 24h change badge with a trend arrow. */}
             <Badge
               variant={isPositive ? 'default' : 'destructive'}
               className="text-base px-3 py-1"
@@ -218,6 +274,7 @@ export function TokenDetailModal({
                 {formatPercentage(token.priceChange24h)}
               </span>
             </Badge>
+            {/* Time of the last render (not data freshness). */}
             <span className="text-sm text-white/50 flex items-center gap-1">
               <Clock className="w-3 h-3" />
               Last updated: {new Date().toLocaleTimeString()}
@@ -225,6 +282,8 @@ export function TokenDetailModal({
           </div>
 
           {/* Quick Stats Grid */}
+          {/* Stats grid: Market Cap, Volume, Liquidity, Holders (each icon + label + */}
+          {/* formatted value). */}
           <div className="grid grid-cols-4 gap-4">
             <div className="bg-[#0a0a0f] rounded-lg p-3 border border-white/5">
               <div className="flex items-center gap-2 text-white/50 text-xs mb-1">
@@ -269,7 +328,9 @@ export function TokenDetailModal({
         </div>
 
         {/* Tabs Section */}
+        {/* TABS: controlled by `activeTab`. */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4">
+          {/* Tab triggers (Overview / Chart / Info). */}
           <TabsList className="grid grid-cols-3 w-full bg-[#0a0a0f]">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="chart">Chart</TabsTrigger>
@@ -277,6 +338,8 @@ export function TokenDetailModal({
           </TabsList>
 
           {/* Overview Tab */}
+          {/* OVERVIEW tab: a generated sentence about the token plus Buy/Sell buttons */}
+          {/* (decorative - no handlers). */}
           <TabsContent value="overview" className="space-y-4 mt-4">
             <div className="bg-[#0a0a0f] rounded-lg p-4 border border-white/5">
               <h3 className="text-sm font-semibold text-white mb-3">
@@ -305,6 +368,7 @@ export function TokenDetailModal({
           </TabsContent>
 
           {/* Chart Tab */}
+          {/* CHART tab: placeholder text only. */}
           <TabsContent value="chart" className="mt-4">
             <div className="bg-[#0a0a0f] rounded-lg p-4 border border-white/5">
               <div className="text-center py-12 text-white/50">
@@ -315,9 +379,11 @@ export function TokenDetailModal({
           </TabsContent>
 
           {/* Info Tab */}
+          {/* INFO tab: a list of InfoRow key/value rows. */}
           <TabsContent value="info" className="space-y-3 mt-4">
             <div className="bg-[#0a0a0f] rounded-lg p-4 border border-white/5">
               <div className="space-y-3">
+                {/* The first row is copyable; the 24h change row is colour-coded. */}
                 <InfoRow label="Contract Address" value={token.id} copyable />
                 <InfoRow label="Token Name" value={token.name} />
                 <InfoRow label="Symbol" value={token.symbol} />
@@ -356,6 +422,7 @@ export function TokenDetailModal({
   );
 }
 
+// InfoRow: one 'label ... value' row, optionally copyable and colour-coded.
 /**
  * InfoRow Component
  * 
@@ -372,8 +439,10 @@ function InfoRow({
   copyable?: boolean;
   colorCode?: boolean;
 }) {
+  // copied flag for this row's copy button.
   const [copied, setCopied] = useState(false);
 
+  // Copy this row's value.
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(value);
@@ -384,11 +453,16 @@ function InfoRow({
     }
   };
 
+  // Colour rule for the 24h row: green if the text has '+' (or no '-'), otherwise red. (String-
+  // based sign detection is a shortcut.)
   const isPositive = value.includes('+') || (!value.includes('-') && colorCode);
 
+  // RENDER: label on the left, value (+ optional copy button) on the right.
   return (
     <div className="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
+      {/* Label. */}
       <span className="text-sm text-white/50">{label}</span>
+      {/* Value + copy control. */}
       <div className="flex items-center gap-2">
         <span
           className={`text-sm font-mono ${
@@ -401,6 +475,7 @@ function InfoRow({
         >
           {value}
         </span>
+        {/* Copy button with a tick once copied (only when `copyable`). */}
         {copyable && (
           <button
             onClick={handleCopy}

@@ -1,3 +1,6 @@
+// FILE: components/ui/tabs.tsx - tab pieces on Radix Tabs (keyboard arrows, roles and aria-selected
+// for free). KEYWORDS: Root (state), List, Trigger (the tab buttons), Content (the panels).
+// 'use client'.
 "use client"
 
 import * as React from "react"
@@ -5,8 +8,11 @@ import * as TabsPrimitive from "@radix-ui/react-tabs"
 
 import { cn } from "@/lib/utils"
 
+// Tabs = Radix Root unchanged (controlled via value/onValueChange or uncontrolled via
+// defaultValue).
 const Tabs = TabsPrimitive.Root
 
+// TabsList: the row that holds the triggers.
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
@@ -22,6 +28,7 @@ const TabsList = React.forwardRef<
 ))
 TabsList.displayName = TabsPrimitive.List.displayName
 
+// TabsTrigger: one tab button; the active style comes from Radix's data-state attribute.
 const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
@@ -37,6 +44,7 @@ const TabsTrigger = React.forwardRef<
 ))
 TabsTrigger.displayName = TabsPrimitive.Trigger.displayName
 
+// TabsContent: the panel for one tab; Radix shows only the active one.
 const TabsContent = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>

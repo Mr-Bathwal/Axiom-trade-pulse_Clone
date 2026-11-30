@@ -1,13 +1,30 @@
+// FILE: components/navigation/axiom-nav.tsx - THE TOP NAVIGATION BAR (logo, section links,
+// search/SOL/Deposit/icon buttons)
+// KEYWORDS: usePathname (highlight the active link), data-driven links, sticky header (sticky top-0
+// z-50), reuse of the UI Button, template-literal conditional classes.
+// HONEST NOTES: only '/' (Discover) and '/pulse' exist as pages; the other links (Trackers,
+// Perpetuals, Yield, Vision, Portfolio, Rewards) point to routes that are not implemented (they
+// would 404) and are never marked active. Search, SOL, Deposit, Star, Bell, Mail, Wallet and
+// Profile are visual only (no handlers).
+// 'use client': usePathname is a client hook.
 'use client';
 
+// usePathname: the current URL path, re-renders this component when the route changes.
 import { usePathname } from 'next/navigation';
+// Link: client-side navigation.
 import Link from 'next/link';
+// Lucide icons.
 import { Search, Bell, Mail, Star, ChevronDown, User2 } from 'lucide-react';
+// Shared Button.
 import { Button } from '@/components/ui/button';
 
+// AxiomNav: no props.
 export function AxiomNav() {
+  // Current path string, e.g. '/pulse'.
   const pathname = usePathname();
 
+  // Link data. `active` is computed per render: exact path match for the two real routes, hard-
+  // coded false for the placeholders.
   const navLinks = [
     { href: '/', label: 'Discover', active: pathname === '/' },
     { href: '/pulse', label: 'Pulse', active: pathname === '/pulse' },
@@ -19,12 +36,17 @@ export function AxiomNav() {
     { href: '/rewards', label: 'Rewards', active: false },
   ];
 
+  // RENDER: sticky full-width <nav>.
   return (
     <nav className="sticky top-0 z-50 w-full bg-[#0a0a0f] border-b border-white/[0.06]">
+      {/* 56px-high row split into a left group and a right group (`justify-between`). */}
       <div className="flex h-14 items-center justify-between px-4">
         {/* Left: Logo & Nav */}
+        {/* LEFT: logo + links. */}
         <div className="flex items-center gap-6">
           {/* Logo */}
+          {/* Logo: a white square with a rotated black chevron drawn with borders (pure CSS, */}
+          {/* no image). Clicking goes home. */}
           <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
             <div className="relative h-8 w-8">
               <div className="absolute inset-0 bg-white rounded" />
@@ -35,7 +57,10 @@ export function AxiomNav() {
           </Link>
 
           {/* Navigation Links */}
+          {/* Link row. */}
           <div className="flex items-center gap-1">
+            {/* One <Link> per entry; the active one is blue with a tinted background, the */}
+            {/* others dim with a hover effect. */}
             {navLinks.map((link) => (
               <Link
                 key={link.href}
@@ -56,8 +81,10 @@ export function AxiomNav() {
         </div>
 
         {/* Right: Actions */}
+        {/* RIGHT: action cluster. */}
         <div className="flex items-center gap-2">
           {/* Search Icon */}
+          {/* Search (icon button). */}
           <Button
             variant="ghost"
             size="sm"
@@ -67,6 +94,7 @@ export function AxiomNav() {
           </Button>
 
           {/* SOL Dropdown */}
+          {/* SOL network selector look-alike (three green dots, 'SOL', a chevron). */}
           <Button
             variant="ghost"
             size="sm"
@@ -82,6 +110,7 @@ export function AxiomNav() {
           </Button>
 
           {/* Deposit Button */}
+          {/* Deposit: the primary call-to-action (blue pill). */}
           <Button
             size="sm"
             className="h-8 px-4 bg-[#5b8def] hover:bg-[#4a7de8] text-white text-[13px] font-semibold rounded-lg"
@@ -108,6 +137,8 @@ export function AxiomNav() {
           </Button>
 
           {/* Mail with Badge */}
+          {/* Mail with an unread-count badge pinned to its corner (`absolute -top/-right`); */}
+          {/* the '0' is static. */}
           <Button
             variant="ghost"
             size="sm"
@@ -120,6 +151,7 @@ export function AxiomNav() {
           </Button>
 
           {/* Wallet with Badge */}
+          {/* Wallet chip: a gradient circle, a balance of 0 and a chevron. */}
           <Button
             variant="ghost"
             size="sm"

@@ -30,6 +30,9 @@ export const metadata: Metadata = {
 
 // RootLayout: receives `children` = the active page. `Readonly<{ children: React.ReactNode }>` is
 // the typed props object.
+// CROSS-Q: this is a SERVER component (no 'use client'), so it can export `metadata` and load the
+// font; the interactive pieces (Providers, AxiomNav, BottomBar) are client components imported into
+// it.
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -39,6 +42,9 @@ export default function RootLayout({
   // enables Tailwind's dark variants; lang='en' is for accessibility. Inside <body>, <Providers>
   // wraps everything so any page can use Redux and React Query; order = nav bar, the active page
   // (`children`), bottom bar. The Inter font class goes on <body>.
+  // RENDER: html > body (font + dark colours) > Providers (Redux + React Query) > [AxiomNav, the
+  // current page `children`, BottomBar]. The nav and bottom bar persist across page navigations
+  // because the layout is not re-mounted.
   return (
     <html lang="en" className="dark">
       <body className={`${inter.variable} font-sans antialiased bg-[#0a0a0f] text-white`}>

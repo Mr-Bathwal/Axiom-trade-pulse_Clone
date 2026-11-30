@@ -12,6 +12,20 @@
 //       ->  Pusher pushes it over WebSockets to every browser subscribed to 'pulse' (see hooks/use-
 // pusher-updates.ts).
 // NextResponse for JSON responses.
+// CROSS-QUESTIONS ON THIS FILE (brief answers):
+//  Q: Why a server route at all - why not publish from the browser?  A: publishing needs the Pusher
+// SECRET; secrets must never reach the browser, so only the server (this Route Handler) holds it.
+//  Q: How does a token get to every open tab?  A: webhook/POST -> this route ->
+// pusher.trigger('pulse','token.created', token) -> Pusher fans it out over WebSockets ->
+// usePusherTokenUpdates -> Redux.
+//  Q: Is the endpoint protected?  A: NO. Anyone who knows the URL can POST a fake token to every
+// connected client. A real deployment would verify the provider's webhook signature or a shared
+// secret header.
+//  Q: Why `body.data || body`?  A: providers wrap payloads differently; this accepts both shapes
+// defensively.
+//  Q: Why hard defaults (price 0, 'UNKNOWN')?  A: a malformed payload must not crash the feed; it
+// degrades to a visible placeholder row.
+// NextResponse builds JSON responses with a status code.
 import { NextResponse } from 'next/server';
 // The Pusher SERVER SDK (different from pusher-js in the browser).
 import Pusher from 'pusher';
@@ -19,8 +33,12 @@ import Pusher from 'pusher';
 // Create the Pusher server client once at module load.
 // Initialize Pusher server instance
 // Credentials come from environment variables. `!` tells TypeScript they are defined.
+// Module-level client: created once per server instance, not per request (cheap reuse of the HTTP
+// agent).
 const pusher = new Pusher({
   // Your Pusher app id.
+  // NOTE: `!` (non-null assertion) trusts the env vars exist; if one is missing the first trigger()
+  // throws and the catch below returns a 500.
   appId: process.env.PUSHER_APP_ID!,
   // The public key.
   key: process.env.PUSHER_KEY!,
@@ -33,6 +51,7 @@ const pusher = new Pusher({
 });
 
 // GET: a simple health check, so you can open the URL in a browser and see the route is alive.
+// GET = health check: lets you open /api/broadcast in a browser and confirm the route is deployed.
 export async function GET() {
   try {
     return NextResponse.json({
@@ -50,6 +69,7 @@ export async function GET() {
 }
 
 // POST: the webhook entry point.
+// POST is the webhook entry point (the provider calls it when a new token appears).
 export async function POST(request: Request) {
   // try/catch around the whole handler.
   try {
@@ -80,6 +100,7 @@ export async function POST(request: Request) {
       // Estimate liquidity as 30% of volume when missing.
       liquidity: tokenData.liquidity || (tokenData.volume24h || 0) * 0.3,
       // holders is random when missing.
+      // HONEST NOTE: holders is RANDOM when absent - demo data, not a real holder count.
       holders: tokenData.holders || Math.floor(Math.random() * 10000),
       // Chain from the payload or 'solana'.
       chain: tokenData.blockchain || tokenData.chain || 'solana',
@@ -95,6 +116,8 @@ export async function POST(request: Request) {
     // out to all connected WebSocket clients.
     // Trigger Pusher event to all connected clients
     // await it so errors are caught below.
+    // pusher.trigger is an HTTPS request signed with the secret; Pusher then pushes the message to
+    // every subscribed WebSocket client. `await` so failures reach the catch.
     await pusher.trigger('pulse', 'token.created', token);
 
     // Respond 200 with a small confirmation.
@@ -105,6 +128,8 @@ export async function POST(request: Request) {
       timestamp: new Date().toISOString()
     });
   // Anything failed (missing credentials, network, invalid JSON).
+  // Any failure (missing credentials, Pusher error, invalid JSON) returns a 500 with a readable
+  // reason - useful in the demo, but `details` can leak internals in production.
   } catch (error) {
     // Log it.
     console.error('❌ Broadcast POST error:', error);

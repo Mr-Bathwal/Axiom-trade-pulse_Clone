@@ -1,11 +1,23 @@
+// FILE: components/navigation/bottom-bar.tsx - THE THIN STATUS BAR FIXED TO THE BOTTOM OF THE
+// SCREEN (presets, quick links, price, connection status, social icons)
+// KEYWORDS: `fixed bottom-0 left-0 right-0` (pinned to the viewport), flex with three groups (left
+// / centre / right), inline SVG icons.
+// HONEST NOTES: this bar is a VISUAL CLONE. The '$166.25' value and 'Connection is stable' are
+// hard-coded text (not wired to the Redux price or to the Pusher connection state); the buttons
+// have no handlers.
+// 'use client'.
 'use client';
 
+// One icon from Lucide; the rest are inline SVG paths.
 import { ChevronDown } from 'lucide-react';
 
+// BottomBar: no props.
 export function BottomBar() {
+  // RENDER: a 32px-high fixed strip; three groups spread with justify-between.
   return (
     <div className="fixed bottom-0 left-0 right-0 h-8 bg-[#0a0a0f] border-t border-white/[0.06] flex items-center justify-between px-3 z-50">
       {/* Left Section */}
+      {/* LEFT: preset button, wallet selector ('1 = 0'), settings and folder icons. */}
       <div className="flex items-center gap-2">
         {/* Preset Button */}
         <button className="px-1.5 py-0.5 bg-[#5b8def]/20 text-[#5b8def] text-[10px] font-semibold rounded hover:bg-[#5b8def]/30">
@@ -42,6 +54,8 @@ export function BottomBar() {
       </div>
 
       {/* Center Section - Quick Links */}
+      {/* CENTRE: Wallet / Twitter / Discover / Pulse / PnL quick links, a users icon and a */}
+      {/* green dollar figure. */}
       <div className="flex items-center gap-3">
         <button className="flex items-center gap-1 text-[10px] text-white/60 hover:text-white">
           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -86,12 +100,17 @@ export function BottomBar() {
         </button>
 
         {/* Dollar Value */}
+        {/* Static value (hard-coded). */}
         <div className="text-emerald-500 text-[10px] font-semibold">$166.25</div>
       </div>
 
       {/* Right Section */}
+      {/* RIGHT: connection indicator, GLOBAL dropdown look-alike and a row of icon buttons */}
+      {/* (mail, notifications, help, Discord, X, docs). */}
       <div className="flex items-center gap-2">
         {/* Connection Status */}
+        {/* Connection status: a green dot + text - STATIC (does not read the real Pusher */}
+        {/* state). */}
         <div className="flex items-center gap-1 text-[10px]">
           <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>
           <span className="text-white/60">Connection is stable</span>

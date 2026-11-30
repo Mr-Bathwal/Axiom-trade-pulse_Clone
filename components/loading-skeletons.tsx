@@ -1,3 +1,12 @@
+// FILE: components/loading-skeletons.tsx - PLACEHOLDER ('SKELETON') SCREENS that mimic the real
+// layout while data loads
+// KEYWORDS: skeleton loading / perceived performance, layout-shift prevention (same dimensions as
+// the real thing), Array.from({length: n}) to repeat a block, reusable <Skeleton> primitive (a
+// pulsing grey box).
+// WHY SKELETONS (cross-Q): a spinner says 'wait'; a skeleton shows WHERE content will appear, which
+// feels faster and avoids the page jumping when data lands.
+// HONEST NOTE: these components are exported but the pages in this repo currently show a spinner
+// while loading, so they are not mounted.
 /**
  * Skeleton Loading Components
  * 
@@ -14,19 +23,27 @@
  * @performance Prevents layout shift by matching actual component dimensions
  */
 
+// 'use client'.
 'use client';
 
+// Skeleton = the animated grey block primitive; every shape below is a Skeleton with a size class.
 import { Skeleton } from '@/components/ui/skeleton';
 
+// TableSkeleton: N placeholder rows shaped like a trading-table row (favourite, logo+name,
+// price+sparkline, 24h change, volume, market cap, liquidity, actions).
 /**
  * Table Row Skeleton
  * 
  * Mimics the structure of a trading table row with shimmer effect
  * @param count - Number of skeleton rows to render (default: 5)
  */
+// `count` defaults to 5 rows.
 export function TableSkeleton({ count = 5 }: { count?: number }) {
+  // RENDER: a vertical stack of identical row placeholders.
   return (
     <div className="space-y-3">
+      {/* Array.from({ length: count }) makes an array of `count` empty slots to map over */}
+      {/* (the index is the key because the list never reorders). */}
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
@@ -76,15 +93,20 @@ export function TableSkeleton({ count = 5 }: { count?: number }) {
   );
 }
 
+// TokenCardSkeleton: placeholder shaped like a Pulse token card (header, stats grid, badges, bottom
+// row).
 /**
  * Token Card Skeleton (for Pulse page)
  * 
  * Matches the compact token card layout with shimmer effect
  * @param count - Number of skeleton cards to render (default: 3)
  */
+// `count` defaults to 3 cards.
 export function TokenCardSkeleton({ count = 3 }: { count?: number }) {
+  // RENDER: stack of card placeholders.
   return (
     <div className="space-y-3">
+      {/* One per count. */}
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
@@ -132,11 +154,13 @@ export function TokenCardSkeleton({ count = 3 }: { count?: number }) {
   );
 }
 
+// NavSkeleton: placeholder for a navigation bar (logo, five link slots, three icon slots).
 /**
  * Navigation Skeleton
  * 
  * Loading state for navigation bars
  */
+// RENDER: row of boxes.
 export function NavSkeleton() {
   return (
     <div className="flex items-center gap-4 p-4 border-b border-white/[0.06]">
@@ -155,11 +179,14 @@ export function NavSkeleton() {
   );
 }
 
+// PulsePageSkeleton: full-page placeholder for /pulse = header + 3 columns, each with a column
+// header and four card skeletons.
 /**
  * Pulse Page Skeleton
  * 
  * Full page loading state for Pulse page with 3-column layout
  */
+// RENDER: page container.
 export function PulsePageSkeleton() {
   return (
     <div className="min-h-screen bg-[#0a0a0f] pb-16">
@@ -175,7 +202,9 @@ export function PulsePageSkeleton() {
       </div>
       
       {/* 3-column grid skeleton */}
+      {/* Three-column grid like the real page (`divide-x` draws the vertical separators). */}
       <div className="grid grid-cols-3 divide-x divide-white/[0.06]">
+        {/* One column per lane. */}
         {Array.from({ length: 3 }).map((_, colIndex) => (
           <div key={colIndex} className="p-4">
             {/* Column header */}
@@ -197,11 +226,13 @@ export function PulsePageSkeleton() {
   );
 }
 
+// ChartSkeleton: header, a 300px tall chart box and a row of range-button boxes.
 /**
  * Chart Skeleton
  * 
  * Loading state for price charts
  */
+// RENDER.
 export function ChartSkeleton() {
   return (
     <div className="space-y-3">

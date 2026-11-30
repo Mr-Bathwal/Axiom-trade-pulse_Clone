@@ -11,12 +11,23 @@
 // random, and a failure
 // returns a few mock tokens instead of an error.
 // NextResponse builds JSON responses in route handlers.
+// CROSS-QUESTIONS ON THIS FILE (brief answers):
+//  Q: WHY proxy CoinGecko through our own route?  A: CORS (the browser cannot always call it),
+// hiding any future API key, and server-side caching (next.revalidate = 30 s) so many visitors cost
+// ONE upstream call (CoinGecko's free tier is rate-limited).
+//  Q: What happens when CoinGecko fails?  A: the catch block returns a mock list so the UI never
+// breaks (and the client has its own fallback too).
+//  Q: Which fields are real?  A: id/price/24h change/volume/market cap/logo come from CoinGecko;
+// `holders` is random, `liquidity` reuses volume, `category` is assigned by position (demo rule)
+// and `chain` is hard-coded 'solana'.
 import { NextResponse } from 'next/server';
 
 // Base URL of the public CoinGecko API (no key needed on the free tier).
 const COINGECKO_API_BASE = 'https://api.coingecko.com/api/v3';
 
 // The CoinGecko ids of the tokens to show (the 'universe' of the demo).
+// WHY a fixed list of ids (cross-Q): the demo shows a curated 'Solana ecosystem' universe instead
+// of the whole market.
 const TOKEN_IDS = [
   'solana',
   'bonk',
@@ -47,6 +58,7 @@ const TOKEN_IDS = [
 
 // GET handler: exporting a function named GET makes this file answer GET /api/tokens. It runs on
 // the SERVER.
+// App Router Route Handler: the exported function name IS the HTTP method.
 export async function GET() {
   // try/catch so any failure returns the fallback list.
   try {
@@ -61,6 +73,8 @@ export async function GET() {
       },
       // Next.js data-cache hint: reuse the answer for 30 seconds, so many visitors cost ONE
       // upstream call (and stay inside rate limits).
+      // `next: { revalidate: 30 }` (Next.js extended fetch): cache the upstream response for 30 s -
+      // a time-based ISR-style cache.
       next: { revalidate: 30 }, // Cache for 30 seconds
     });
 
@@ -89,6 +103,7 @@ export async function GET() {
     // Transform to match our Token interface
     // Distribute tokens into three categories for the Pulse view
     // How many tokens came back.
+    // Used to split the list into three equal lanes.
     const total = (data as CoinGeckoCoin[]).length;
     // map with the index: used to spread tokens over the three Pulse lanes.
     const tokens = (data as CoinGeckoCoin[]).map((coin, index) => {
@@ -103,6 +118,8 @@ export async function GET() {
       // Build the Token object.
       return {
         // id is the position as text.
+        // HONEST NOTE: id is just the POSITION in the list (1, 2, 3 ...), so it is only stable
+        // while the order is stable.
         id: String(index + 1),
         // symbol upper-cased; `?.` and `??` guard against missing fields.
         symbol: coin.symbol?.toUpperCase() ?? '',

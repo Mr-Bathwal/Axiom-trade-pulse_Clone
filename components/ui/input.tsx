@@ -1,9 +1,15 @@
+// FILE: components/ui/input.tsx - the styled text input. KEYWORDS: forwardRef (callers/forms can
+// focus it), React.ComponentProps<'input'> (all native input attributes), cn() merge.
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+// forwardRef<HTMLInputElement, ...>: the ref gives access to the real <input> DOM node.
 const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
+  // Pull out `className` and `type`; everything else is spread through.
   ({ className, type, ...props }, ref) => {
+    // RENDER: a native <input> with Tailwind classes (height, border, focus ring,
+    // disabled/placeholder states) merged with className.
     return (
       <input
         type={type}
@@ -17,6 +23,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
     )
   }
 )
+// displayName for DevTools.
 Input.displayName = "Input"
 
 export { Input }

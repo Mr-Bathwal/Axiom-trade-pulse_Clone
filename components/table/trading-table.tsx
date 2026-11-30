@@ -111,6 +111,19 @@ import { SparklineChart } from '@/components/trading/sparkline-chart';
  */
 // The component. It owns: the Redux read, React Query fetch, filter state, the ticker, the column
 // config, and the render.
+// CROSS-QUESTIONS ON THIS FILE (brief answers):
+//  Q: WHY TanStack Table and not a hand-written <table>?  A: it is HEADLESS - it gives sorting/row
+// models and column definitions but no markup, so we keep full control of styling; sorting would
+// otherwise be hand-rolled.
+//  Q: WHY useMemo for columns?  A: column definitions are objects/functions; re-creating them every
+// render makes the table rebuild its model. useMemo keeps the same array until its dependencies
+// change (note maxVolume changes every tick).
+//  Q: WHY derive filteredTokens with useMemo instead of storing it in state?  A: it is a pure
+// function of tokens + filters; storing it would duplicate data and risk it going stale.
+//  Q: WHY dispatch to Redux for favourites instead of local state?  A: the same list is shared with
+// other views and must survive sorting/filtering; local state per row would be lost on re-render.
+//  Q: Is the 3-second price change real?  A: no - simulatePriceUpdate nudges prices client-side;
+// real updates come over the Pusher WebSocket on /pulse.
 export function TradingTable() {
   // ============================================================================
   // State Management
@@ -174,7 +187,9 @@ export function TradingTable() {
   useEffect(() => {
     // Guard: `data` is undefined until the first fetch finishes.
     if (data) {
-      // setTokens REPLACES the token list in Redux (the slice reducer also keeps favourites).
+      // setTokens REPLACES the whole token list in Redux. HONEST NOTE: that means ticker-simulated
+      // prices, isFavorite flags and WebSocket-added tokens are overwritten whenever React Query
+      // delivers changed data (every 30 s refetch).
       dispatch(setTokens(data));
     }
   // Dependency array: re-run only when `data` changes (dispatch is stable).
@@ -361,6 +376,8 @@ export function TradingTable() {
         header: '',
         // `cell` renders the heart button; its onClick dispatches toggleFavorite for THIS row's
         // token id.
+        // The favourite cell: a ghost button wrapping a Lucide heart; the heart is filled/coloured
+        // when row.original.isFavorite is true (see its className).
         cell: ({ row }) => (
           <Button
             variant="ghost"
@@ -368,6 +385,8 @@ export function TradingTable() {
             onClick={() => handleToggleFavorite(row.original.id)}
             className="h-8 w-8 p-0 hover:bg-transparent"
           >
+            {/* Heart icon: colour and fill switch with the favourite flag; `transition- */}
+            {/* colors` animates the change. */}
             <Heart
               className={`h-4 w-4 transition-colors ${
                 row.original.isFavorite ? 'fill-pink-500 text-pink-500' : 'text-gray-400'
@@ -395,6 +414,8 @@ export function TradingTable() {
         // gradient fallback circle (initials).
         cell: ({ row }) => (
           <div className="flex items-center gap-3">
+            {/* Logo image when the token has one; its onError hides it and reveals the */}
+            {/* initials fallback that follows (the next sibling). */}
             {row.original.logo ? (
               <Image
                 src={row.original.logo}
@@ -409,9 +430,12 @@ export function TradingTable() {
                 }}
               />
             ) : null}
+            {/* Fallback avatar: a gradient circle with the first two letters of the symbol */}
+            {/* (hidden when the image loaded, shown if it fails). */}
             <div className={`h-8 w-8 rounded-full bg-linear-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold text-sm ${row.original.logo ? 'hidden' : ''}`}>
               {row.original.symbol.slice(0, 2)}
             </div>
+            {/* Name and symbol stacked. */}
             <div>
               <div className="font-semibold">{row.original.name}</div>
               <div className="text-sm text-muted-foreground">{row.original.symbol}</div>
@@ -442,6 +466,9 @@ export function TradingTable() {
           // green/red then settle.
           return (
             <div className="flex items-center gap-3">
+              {/* Price text wrapped in a motion.div whose `key` is the price: when the price */}
+              {/* changes React re-mounts it and the initial->animate transition flashes it */}
+              {/* green/red then settles to the normal colour. */}
               <motion.div
                 key={row.original.price}
                 initial={{ scale: 1.1, color: row.original.priceChange24h >= 0 ? '#10b981' : '#ef4444' }}
@@ -451,6 +478,8 @@ export function TradingTable() {
               >
                 {formatPrice(row.original.price)}
               </motion.div>
+              {/* Tiny SVG sparkline next to the price (mock series, see */}
+              {/* generateSparklineData). */}
               <SparklineChart 
                 data={sparklineData} 
                 width={60} 
@@ -482,10 +511,12 @@ export function TradingTable() {
           const isPositive = value >= 0;
           return (
             <div className="space-y-2">
+              {/* Percent change with a trend arrow, coloured by sign. */}
               <div className={`flex items-center gap-1 font-semibold ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
                 {isPositive ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
                 {formatPercentage(value)}
               </div>
+              {/* Hot / Rising / Cold / neutral badge derived from the same number. */}
               <StatusBadge priceChange24h={value} />
             </div>
           );
@@ -549,9 +580,11 @@ export function TradingTable() {
         // A cell without a row argument: static buttons.
         cell: () => (
           <div className="flex gap-2">
+            {/* Buy button (decorative: no onClick). */}
             <Button size="sm" className="bg-linear-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold">
               Buy
             </Button>
+            {/* Sell button (decorative). */}
             <Button size="sm" variant="outline" className="border-red-500/50 text-red-400 hover:bg-red-500/10">
               Sell
             </Button>
@@ -606,11 +639,18 @@ export function TradingTable() {
   //   KEYWORDS here: flexRender, getHeaderGroups, getRowModel, key={row.id} (stable React keys),
   // framer-motion stagger.
   return (
+    // ROOT <div> of the table page; children: the secondary nav bar, the toolbar, then the table
+    // card.
     <div>
       {/* Secondary Navigation Bar */}
+      {/* SECONDARY NAV BAR: left = category tabs, centre = time-frame buttons, right = icon */}
+      {/* buttons. All of these only change local UI state (activeTab / activeTime) or are */}
+      {/* static; they do not filter the data. */}
       <div className="border-b border-white/[0.06] bg-[#0a0a0f]">
         <div className="px-4 py-3 flex items-center justify-between">
           {/* Left: Tabs */}
+          {/* Tabs: each button calls setActiveTab('...'); the active one is white, the */}
+          {/* others dimmed (template-literal className on `activeTab === ...`). */}
           <div className="flex items-center gap-6">
             <button
               onClick={() => setActiveTab('trending')}
@@ -642,6 +682,8 @@ export function TradingTable() {
           </div>
 
           {/* Center: Time Filters */}
+          {/* Time buttons built with .map over ['1l','1m','5m','30m','1h']; key = the label; */}
+          {/* the active one is blue. */}
           <div className="flex items-center gap-4">
             {['1l', '1m', '5m', '30m', '1h'].map((time) => (
               <button
@@ -657,6 +699,8 @@ export function TradingTable() {
           </div>
 
           {/* Right: Icons & Buttons */}
+          {/* Right side: filter/view icons (static SVG buttons) and the 'Quick Buy' */}
+          {/* placeholders (P1/P2/P3) - decorative. */}
           <div className="flex items-center gap-2">
             <button className="flex items-center gap-1.5 px-2.5 py-1.5 text-[13px] text-white/70 hover:bg-white/5 rounded">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -704,6 +748,8 @@ export function TradingTable() {
         </div>
       </div>
 
+      {/* Toolbar: search, price/volume filters, reset, refresh (refetch), export CSV and the */}
+      {/* favourites toggle - all wired to the state and callbacks above. */}
       <TableToolbar
         searchValue={searchTerm}
         onSearchChange={setSearchTerm}
@@ -717,21 +763,32 @@ export function TradingTable() {
         onToggleFavorites={() => setShowFavoritesOnly(!showFavoritesOnly)}
         showFavoritesOnly={showFavoritesOnly}
       />
+  {/* TABLE CARD: dark rounded container; the inner div scrolls horizontally on small */}
+  {/* screens. */}
   <div className="rounded-xl border border-gray-800 bg-linear-to-br from-gray-900 to-gray-950 overflow-hidden shadow-2xl">
         <div className="overflow-x-auto">
           <table className="w-full">
+            {/* Header: one <tr> per header group; one <th> per column. flexRender runs the */}
+            {/* column's `header` function (the sort button). */}
             <thead>
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id} className="border-b border-gray-800">
+                  {/* One header cell per column. `header.isPlaceholder` is true for grouped */}
+                  {/* columns without a label. */}
                   {headerGroup.headers.map((header) => (
                     <th key={header.id} className="px-6 py-4 text-left text-sm font-semibold text-gray-400">
+                      {/* flexRender(columnDef.header, header.getContext()): render whatever */}
+                      {/* the column definition says, passing TanStack's context. */}
                       {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                     </th>
                   ))}
                 </tr>
               ))}
             </thead>
+            {/* Body: one animated row per sorted/filtered row model entry. */}
             <tbody>
+              {/* table.getRowModel().rows is already filtered (our data) and SORTED */}
+              {/* (getSortedRowModel); `index` drives the stagger delay. */}
               {table.getRowModel().rows.map((row, index) => (
                     <motion.tr
                       key={row.id}
@@ -740,8 +797,12 @@ export function TradingTable() {
                       transition={{ delay: index * 0.05 }}
                   className="border-b border-gray-800 hover:bg-gray-800/50 transition-colors cursor-pointer"
                 >
+                  {/* One <td> per visible cell; flexRender runs the column's `cell` */}
+                  {/* function. */}
                   {row.getVisibleCells().map((cell) => (
                           <td key={cell.id} className="px-6 py-4">
+                            {/* Rendered cell content (heart, name, price+sparkline, 24h %, */}
+                            {/* volume bar, market cap, liquidity, buttons). */}
                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
                           </td>
                         ))}
