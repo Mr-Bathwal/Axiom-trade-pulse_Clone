@@ -1,3 +1,23 @@
+// =====================================================================================
+// FILE: components/table/trading-table.tsx  -  THE MAIN TOKEN TABLE ON THE HOME PAGE ("/")
+// (app/page.tsx renders <TradingTable />)
+// =====================================================================================
+// KEYWORDS: TanStack Table (headless, column defs, sorting), React Query (useQuery, 30 s refetch),
+// Redux Toolkit (useSelector,
+//           useDispatch), useMemo / useCallback (memoisation), framer-motion, derived state
+// (filteredTokens), CSV export (Blob).
+// DATA FLOW:  fetchTokens() --(useQuery)--> `data` --(useEffect + dispatch(setTokens))--> Redux
+// store --(useSelector)--> `tokens`
+//             --(useMemo filter)--> filteredTokens --(useReactTable)--> table rows
+// --(flexRender)--> <tr>/<td>.
+// HONEST NOTE: the 3-second price movement on THIS page is a CLIENT-SIDE SIMULATION
+// (simulatePriceUpdate in a setInterval).
+//              The real Pusher WebSocket hook (hooks/use-pusher-updates.ts) is mounted on the
+// /pulse page, not here.
+//              The big comment above the component says "via Pusher" - read the code, the ticker
+// below is a local simulation.
+//              The same docblock mentions a 'debounced search', but table-toolbar.tsx has no
+// debounce: it filters on every keystroke.
 /**
  * Trading Table Component
  * 
@@ -37,9 +57,15 @@
  * ```
  */
 
+// 'use client': this file uses hooks (useState, useEffect, useSelector) and event handlers, so it
+// must be a Client Component.
 'use client';
 
+// React hooks: useState (local UI state), useEffect (side effects), useMemo (cache a computed
+// value), useCallback (cache a function identity).
 import { useEffect, useMemo, useState, useCallback } from 'react';
+// TanStack Table v8 is HEADLESS: it gives sorting/row logic but renders nothing; WE render the
+// <table> markup ourselves.
 import {
   useReactTable,
   getCoreRowModel,
@@ -48,17 +74,30 @@ import {
   type ColumnDef,
   type SortingState,
 } from '@tanstack/react-table';
+// react-redux hooks: useSelector READS the store, useDispatch gives the function used to SEND
+// actions.
 import { useDispatch, useSelector } from 'react-redux';
+// next/image: optimised <Image> component for the token logos.
 import Image from 'next/image';
+// React Query's useQuery: fetching + caching + background refetching of SERVER state.
 import { useQuery } from '@tanstack/react-query';
+// framer-motion `motion` components: animated price flash and row fade-in.
 import { motion } from 'framer-motion';
 import { ArrowUpDown, TrendingUp, TrendingDown, Heart } from 'lucide-react';
+// The Token TYPE and the Redux ACTION creators (setTokens, updateTokenPrice, toggleFavorite) come
+// from the slice file.
 import { Token } from '@/store/tokensSlice';
 import { setTokens, updateTokenPrice, toggleFavorite } from '@/store/tokensSlice';
+// RootState = the type of the whole Redux state, used to type the selector.
 import { RootState } from '@/store';
+// fetchTokens = real REST call to /api/tokens (falls back to MOCK_TOKENS); simulatePriceUpdate =
+// the random price nudge.
 import { fetchTokens, simulatePriceUpdate } from '@/lib/api/tokens';
+// Small pure helpers that format numbers as $price, +x.xx%, 1.2M etc.
 import { formatPrice, formatPercentage, formatNumber } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+// Child components: the toolbar (search/filters/export) and three tiny presentational pieces
+// (status badge, volume bar, SVG sparkline).
 import { TableToolbar } from './table-toolbar';
 import { StatusBadge } from '@/components/trading/status-badge';
 import { VolumeBar } from '@/components/trading/volume-bar';
@@ -70,25 +109,38 @@ import { SparklineChart } from '@/components/trading/sparkline-chart';
  * Main export that renders the complete trading table UI with filters,
  * tabs, and real-time token data.
  */
+// The component. It owns: the Redux read, React Query fetch, filter state, the ticker, the column
+// config, and the render.
 export function TradingTable() {
   // ============================================================================
   // State Management
   // ============================================================================
   
+  // dispatch = send actions to Redux (setTokens / updateTokenPrice / toggleFavorite).
   const dispatch = useDispatch();
+  // useSelector SUBSCRIBES this component to state.tokens.tokens: whenever that array changes
+  // (Immer gives a new reference) it re-renders.
   const tokens = useSelector((state: RootState) => state.tokens.tokens);
   
   // Table sorting state (managed by TanStack Table)
+  // TanStack's sorting state, e.g. [{ id: 'price', desc: true }]. It is CONTROLLED: we own it here
+  // and pass it to useReactTable below.
   const [sorting, setSorting] = useState<SortingState>([]);
   
   // UI state for tabs and filters
+  // activeTab and activeTime only highlight the buttons in the top bar; they do NOT filter the data
+  // (cosmetic UI).
   const [activeTab, setActiveTab] = useState('trending');
   const [activeTime, setActiveTime] = useState('1h');
   
   // Filter state
+  // FILTER STATE (local, not Redux - only this component needs it): free-text search...
   const [searchTerm, setSearchTerm] = useState('');
+  // ...price bucket ('all' | 'under-1' | '1-10' | '10-100' | 'over-100')...
   const [priceRange, setPriceRange] = useState('all');
+  // ...volume bucket ('all' | 'under-1m' | '1m-10m' | '10m-100m' | 'over-100m')...
   const [volumeRange, setVolumeRange] = useState('all');
+  // ...and a favourites-only toggle.
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
 
   // ============================================================================
@@ -101,9 +153,15 @@ export function TradingTable() {
    * - Refetch interval: 30s to keep data fresh
    * - Automatic background refetch on window focus
    */
+  // useQuery: key ['tokens'] is the CACHE KEY; queryFn does the fetch. Returns data, a first-load
+  // flag (isLoading) and refetch().
   const { data, isLoading, refetch } = useQuery({
+    // queryKey: identifies this query in React Query's cache (same key = shared/de-duplicated).
     queryKey: ['tokens'],
+    // queryFn: the function that actually fetches (lib/api/tokens.ts -> GET /api/tokens).
     queryFn: fetchTokens,
+    // refetchInterval: React Query polls every 30 s in the background (the REST half of 'live'). It
+    // also refetches on window focus by default.
     refetchInterval: 30000, // Refetch every 30 seconds
   });
 
@@ -111,10 +169,15 @@ export function TradingTable() {
    * Update Redux store when new data arrives from API
    * This syncs server state with global client state
    */
+  // SYNC server state -> client state: every time React Query delivers new `data`, copy it into the
+  // Redux store.
   useEffect(() => {
+    // Guard: `data` is undefined until the first fetch finishes.
     if (data) {
+      // setTokens REPLACES the token list in Redux (the slice reducer also keeps favourites).
       dispatch(setTokens(data));
     }
+  // Dependency array: re-run only when `data` changes (dispatch is stable).
   }, [data, dispatch]);
   
   // ============================================================================
@@ -135,9 +198,14 @@ export function TradingTable() {
    * 
    * @performance O(n) complexity, runs in single pass through tokens array
    */
+  // DERIVED STATE: filteredTokens is computed from tokens + filter state, never stored. useMemo
+  // recomputes only when a dependency changes.
   const filteredTokens = useMemo(() => {
+    // Copy the array first ([...tokens]) so we never mutate the Redux state; each filter below
+    // narrows `result`.
     let result = [...tokens];
     
+    // FILTER 1 - text search: case-insensitive match on symbol OR name.
     // Text search filter
     if (searchTerm) {
       const search = searchTerm.toLowerCase();
@@ -149,14 +217,17 @@ export function TradingTable() {
     }
     
     // Favorites filter
+    // FILTER 2 - favourites only (token.isFavorite is set by the toggleFavorite reducer).
     if (showFavoritesOnly) {
       result = result.filter((token) => token.isFavorite);
     }
     
     // Price range filter
+    // FILTER 3 - price bucket. 'all' means skip this filter.
     if (priceRange !== 'all') {
       result = result.filter((token) => {
         const price = token.price;
+        // switch maps the selected bucket to a numeric range test.
         switch (priceRange) {
           case 'under-1': return price < 1;
           case '1-10': return price >= 1 && price < 10;
@@ -167,6 +238,7 @@ export function TradingTable() {
       });
     }
     
+    // FILTER 4 - 24 h volume bucket (1M = 1,000,000 etc.).
     // Volume range filter
     if (volumeRange !== 'all') {
       result = result.filter((token) => {
@@ -181,11 +253,17 @@ export function TradingTable() {
       });
     }
     
+    // Return the narrowed list; the table renders exactly this array.
     return result;
+  // Dependencies: recompute when the source tokens or ANY filter changes.
   }, [tokens, searchTerm, priceRange, volumeRange, showFavoritesOnly]);
   
+  // EXPORT: build a CSV of the CURRENTLY FILTERED rows and trigger a browser download. useCallback
+  // keeps the function identity stable between renders.
   const handleExport = useCallback(() => {
+    // CSV header row.
     const headers = ['Symbol', 'Name', 'Price', '24h Change %', 'Volume 24h', 'Market Cap', 'Liquidity', 'Holders'];
+    // One array per row; toFixed fixes the number of decimals (holders falls back to 0).
     const csvData = filteredTokens.map((token) => [
       token.symbol,
       token.name,
@@ -197,58 +275,92 @@ export function TradingTable() {
       token.holders || 0,
     ]);
     
+    // Join cells with ',' and rows with '\n' (note: no quoting, so a comma inside a name would
+    // break the CSV).
     const csv = [headers, ...csvData].map((row) => row.join(',')).join('\n');
+    // Blob = in-memory file with MIME type text/csv.
     const blob = new Blob([csv], { type: 'text/csv' });
+    // createObjectURL makes a temporary blob: URL pointing at that Blob.
     const url = URL.createObjectURL(blob);
+    // Create a hidden <a download> link, ...
     const a = document.createElement('a');
     a.href = url;
+    // ...named axiom-tokens-YYYY-MM-DD.csv (ISO date, time part cut off)...
     a.download = `axiom-tokens-${new Date().toISOString().split('T')[0]}.csv`;
+    // ...attach, click programmatically (starts the download), detach...
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    // ...and release the blob URL so it does not leak memory.
     URL.revokeObjectURL(url);
+  // Re-create the callback only when filteredTokens changes.
   }, [filteredTokens]);
   
+  // Reset the three filters (the favourites toggle is intentionally not reset). Empty deps: only
+  // uses setState functions, which are stable.
   const handleResetFilters = useCallback(() => {
     setSearchTerm('');
     setPriceRange('all');
     setVolumeRange('all');
   }, []);
   
+  // Toggle favourite = dispatch to Redux, so the heart state is shared and survives re-
+  // sorting/filtering.
   const handleToggleFavorite = useCallback((tokenId: string) => {
     dispatch(toggleFavorite(tokenId));
   }, [dispatch]);
 
+  // SPARKLINE DATA: 20 random points around the current price. Mock data - NOT real history (it is
+  // regenerated whenever the cell re-renders).
   // Generate mock sparkline data for each token
   const generateSparklineData = useCallback((token: Token) => {
+    // Centre of the fake line.
     const basePrice = token.price;
+    // Amplitude is derived from the absolute 24 h change, so bigger movers get wigglier lines.
     const volatility = Math.abs(token.priceChange24h) / 100;
+    // Array of 20 zeros mapped to random values near basePrice.
     return new Array(20).fill(0).map(() => {
       const randomChange = (Math.random() - 0.5) * volatility * basePrice;
       return basePrice + randomChange;
     });
   }, []);
 
+  // Largest 24 h volume among the filtered rows - the denominator that VolumeBar uses to draw each
+  // bar's width.
   // Calculate max volume for volume bars
   const maxVolume = useMemo(() => {
     return Math.max(...filteredTokens.map(t => t.volume24h));
   }, [filteredTokens]);
 
+  // THE TICKER (simulation): every 3 s, nudge every token's price and write it to Redux.
   useEffect(() => {
+    // setInterval returns an id so we can cancel it.
     const interval = setInterval(() => {
       tokens.forEach((token) => {
+        // simulatePriceUpdate returns { price, priceChange24h } (about +/-1% per tick).
         const update = simulatePriceUpdate(token);
+        // updateTokenPrice({ id, price, priceChange24h }): the reducer finds the token by id and
+        // mutates it (Immer makes it immutable).
         dispatch(updateTokenPrice({ id: token.id, ...update }));
       });
     }, 3000);
+    // CLEANUP: clear the interval on unmount / before the effect re-runs, otherwise timers would
+    // stack up.
     return () => clearInterval(interval);
+  // Re-subscribes when `tokens` changes - which happens after every tick, so the interval is torn
+  // down and recreated each time (works, but wasteful).
   }, [tokens, dispatch]);
 
+  // COLUMN DEFINITIONS for TanStack Table. useMemo<ColumnDef<Token>[]> keeps the SAME array between
+  // renders so the table does not rebuild columns every tick.
   const columns = useMemo<ColumnDef<Token>[]>(
     () => [
+      // Column 1 - favourite heart (id only: it is not tied to a data field).
       {
         id: 'favorite',
         header: '',
+        // `cell` renders the heart button; its onClick dispatches toggleFavorite for THIS row's
+        // token id.
         cell: ({ row }) => (
           <Button
             variant="ghost"
@@ -264,8 +376,12 @@ export function TradingTable() {
           </Button>
         ),
       },
+      // Column 2 - Token name + logo. accessorKey: 'name' tells TanStack which field to read and
+      // SORT by.
       {
         accessorKey: 'name',
+        // `header` is a render function; clicking it toggles sorting for this column (asc <->
+        // desc).
         header: ({ column }) => (
           <Button
             variant="ghost"
@@ -275,6 +391,8 @@ export function TradingTable() {
             Token <ArrowUpDown className="ml-2 h-4 w-4" />
           </Button>
         ),
+        // `cell` shows the logo if one exists; onError hides a broken image and reveals the
+        // gradient fallback circle (initials).
         cell: ({ row }) => (
           <div className="flex items-center gap-3">
             {row.original.logo ? (
@@ -301,8 +419,10 @@ export function TradingTable() {
           </div>
         ),
       },
+      // Column 3 - Price (sortable).
       {
         accessorKey: 'price',
+        // Sortable header button with the arrows icon.
         header: ({ column }) => (
           <Button
             variant="ghost"
@@ -312,8 +432,14 @@ export function TradingTable() {
             Price <ArrowUpDown className="ml-2 h-4 w-4" />
           </Button>
         ),
+        // `cell`: a sparkline plus the price. generateSparklineData gives the 20 mock points for
+        // the mini SVG chart.
         cell: ({ row }) => {
+          // Fake series for this row's sparkline.
           const sparklineData = generateSparklineData(row.original);
+          // Render: framer-motion div with key={price} - when the price changes the key changes,
+          // React re-mounts it, and the `initial` -> `animate` transition makes the number FLASH
+          // green/red then settle.
           return (
             <div className="flex items-center gap-3">
               <motion.div
@@ -335,6 +461,7 @@ export function TradingTable() {
           );
         },
       },
+      // Column 4 - 24 h change in %.
       {
         accessorKey: 'priceChange24h',
         header: ({ column }) => (
@@ -346,8 +473,12 @@ export function TradingTable() {
             24h % <ArrowUpDown className="ml-2 h-4 w-4" />
           </Button>
         ),
+        // `cell`: coloured % with an up/down arrow plus a StatusBadge (Hot >= +10%, Rising >= +5%,
+        // Cold <= -5%, otherwise neutral).
         cell: ({ row }) => {
+          // Raw % value.
           const value = row.original.priceChange24h;
+          // Sign decides the colour and icon.
           const isPositive = value >= 0;
           return (
             <div className="space-y-2">
@@ -360,6 +491,7 @@ export function TradingTable() {
           );
         },
       },
+      // Column 5 - Volume (24 h), drawn as a bar relative to maxVolume.
       {
         accessorKey: 'volume24h',
         header: ({ column }) => (
@@ -371,6 +503,7 @@ export function TradingTable() {
             Volume (24h) <ArrowUpDown className="ml-2 h-4 w-4" />
           </Button>
         ),
+        // `cell` renders <VolumeBar>: width = volume / maxVolume.
         cell: ({ row }) => (
           <VolumeBar 
             volume={row.original.volume24h} 
@@ -378,6 +511,7 @@ export function TradingTable() {
           />
         ),
       },
+      // Column 6 - Market cap, formatted compactly (65000000000 -> 65.00B, K / M / B suffixes).
       {
         accessorKey: 'marketCap',
         header: ({ column }) => (
@@ -389,8 +523,10 @@ export function TradingTable() {
             Market Cap <ArrowUpDown className="ml-2 h-4 w-4" />
           </Button>
         ),
+        // `cell` formats the number with formatNumber.
         cell: ({ row }) => <div className="font-mono">${formatNumber(row.original.marketCap)}</div>,
       },
+      // Column 7 - Liquidity, formatted the same way.
       {
         accessorKey: 'liquidity',
         header: ({ column }) => (
@@ -402,11 +538,15 @@ export function TradingTable() {
             Liquidity <ArrowUpDown className="ml-2 h-4 w-4" />
           </Button>
         ),
+        // Plain `cell` formatter.
         cell: ({ row }) => <div className="font-mono">${formatNumber(row.original.liquidity)}</div>,
       },
+      // Column 8 - Actions: Buy / Sell buttons. DECORATIVE ONLY - there is no onClick, no trading
+      // logic.
       {
         id: 'actions',
         header: 'Actions',
+        // A cell without a row argument: static buttons.
         cell: () => (
           <div className="flex gap-2">
             <Button size="sm" className="bg-linear-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold">
@@ -418,23 +558,34 @@ export function TradingTable() {
           </div>
         ),
       },
+    // End of the columns array.
     ],
+    // Dependencies: the column definitions are re-made only if one of these callbacks/values
+    // changes (maxVolume changes on every price tick).
     [handleToggleFavorite, generateSparklineData, maxVolume]
   );
 
+  // TABLE INSTANCE: useReactTable gets the data + columns + sorting state. HEADLESS: it returns
+  // helpers (getHeaderGroups, getRowModel) used in the render below.
   // Intentionally using TanStack's useReactTable() API which returns functions
   // that are not safely memoizable by the React compiler; this is a known
   // library behavior and is acceptable for this table usage.
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
+    // data = the filtered rows; columns = the config above; state.sorting = controlled sorting
+    // state; onSortingChange = setter so clicks update our state.
     data: filteredTokens,
     columns,
     state: { sorting },
     onSortingChange: setSorting,
+    // getCoreRowModel: basic row model (required). getSortedRowModel: enables client-side sorting
+    // of the rows. Sorting is done in the browser on the filtered array.
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
 
+  // LOADING STATE: first fetch not finished yet -> show a spinner (`animate-spin` is Tailwind's
+  // rotating border).
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -443,6 +594,17 @@ export function TradingTable() {
     );
   }
 
+  // RENDER OVERVIEW (JSX):
+  //   1. A top bar with cosmetic tabs (Trending / Surge / DEX Screener / Pump Live) and time
+  // buttons - they set activeTab/activeTime state only.
+  //   2. <TableToolbar .../> - search box, price/volume dropdowns, reset, refresh (refetch), export
+  // CSV, favourites toggle; it calls the setters above.
+  //   3. The data <table>: header cells come from table.getHeaderGroups(), body rows from
+  // table.getRowModel().rows. flexRender runs each column's `header`/`cell`
+  //      function. Each <motion.tr> fades in and slides up with a delay of index*0.05 s (a
+  // staggered entrance).
+  //   KEYWORDS here: flexRender, getHeaderGroups, getRowModel, key={row.id} (stable React keys),
+  // framer-motion stagger.
   return (
     <div>
       {/* Secondary Navigation Bar */}

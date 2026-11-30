@@ -1,3 +1,21 @@
+// =====================================================================================
+// FILE: app/pulse/page.tsx  -  THE /pulse PAGE: THREE COLUMNS OF TOKEN CARDS, FED BY THE WEBSOCKET
+// =====================================================================================
+// KEYWORDS: App Router page (default export = route), usePusherTokenUpdates (WebSocket hook),
+// useQuery (REST, 30 s), Redux store,
+//           useMemo category split (new / final-stretch / migrated), TokenCard, 3-column CSS grid.
+// THREE DATA SOURCES FEED THE SAME REDUX STORE on this page:
+//   (1) REST   - useQuery(fetchTokens) every 30 s -> setTokens (replaces the list)
+//   (2) WS     - usePusherTokenUpdates() -> Pusher channel events -> updateTokenPrice (needs
+// something to BROADCAST: POST /api/broadcast,
+//                the Pusher webhook or scripts/mobula-poller.ts; with nobody publishing, no
+// WebSocket event ever arrives)
+//   (3) LOCAL  - the setInterval below that calls simulatePriceUpdate every 3 s (so the page still
+// moves with no server).
+// HONEST NOTE: the comments in the docblock say "updates every 3s via Pusher" - the 3-second
+// movement is the LOCAL simulation (3).
+//              P1/P2/P3 buttons and the '0' counters in the headers are decorative (no handlers,
+// static text).
 /**
  * Pulse Page - Token Discovery Interface
  * 
@@ -33,15 +51,26 @@
  * @url https://axiom.trade/pulse
  */
 
+// 'use client': hooks + browser-only WebSocket => Client Component.
 'use client';
 
+// useEffect for side effects (sync + timer), useMemo for the per-category lists.
 import { useEffect, useMemo } from 'react';
+// Redux hooks: read the store (useSelector) and send actions (useDispatch).
 import { useDispatch, useSelector } from 'react-redux';
+// React Query for the REST fetch/cache.
 import { useQuery } from '@tanstack/react-query';
+// Action creators: setTokens replaces the list, updateTokenPrice changes one token's price.
 import { setTokens, updateTokenPrice } from '@/store/tokensSlice';
+// RootState type for the selector.
 import { RootState } from '@/store';
+// fetchTokens = GET /api/tokens (CoinGecko proxy, mock fallback); simulatePriceUpdate = random
+// +/-1% nudge.
 import { fetchTokens, simulatePriceUpdate } from '@/lib/api/tokens';
+// The compact card rendered in each column.
 import { TokenCard } from '@/components/pulse/token-card';
+// THE WEBSOCKET HOOK: subscribes to Pusher on mount, unsubscribes on unmount (ref-counted
+// singleton, see hooks/use-pusher-updates.ts).
 import { usePusherTokenUpdates } from '@/hooks/use-pusher-updates';
 
 /**
@@ -50,32 +79,44 @@ import { usePusherTokenUpdates } from '@/hooks/use-pusher-updates';
  * Main page component for token discovery and monitoring.
  * Renders a 3-column layout with categorized token cards.
  */
+// Default export = the page component for the /pulse route (Next.js App Router:
+// app/pulse/page.tsx).
 export default function PulsePage() {
   // ============================================================================
   // State Management
   // ============================================================================
   
+  // dispatch sends actions to the Redux store.
   const dispatch = useDispatch();
+  // tokens = the shared list. This component re-renders when the array changes.
   const tokens = useSelector((state: RootState) => state.tokens.tokens);
   
   /**
    * Initialize Pusher WebSocket connection for real-time updates
    * Updates token prices every 3 seconds automatically
    */
+  // CALL THE HOOK ONCE: opens (or reuses) the Pusher connection, binds the token-update event, and
+  // dispatches updateTokenPrice on each message.
   usePusherTokenUpdates();
 
+  // REST half: React Query with the SAME key ['tokens'] as the home table, so the cache is shared
+  // between the two pages.
   const { data, isLoading } = useQuery({
     queryKey: ['tokens'],
     queryFn: fetchTokens,
+    // Poll every 30 s.
     refetchInterval: 30000,
   });
 
+  // Copy fresh REST data into Redux (setTokens replaces the list; favourites are preserved by the
+  // reducer).
   useEffect(() => {
     if (data) {
       dispatch(setTokens(data));
     }
   }, [data, dispatch]);
 
+  // LOCAL TICKER (simulation): every 3 s nudge every token's price and dispatch it.
   useEffect(() => {
     const interval = setInterval(() => {
       tokens.forEach((token) => {
@@ -83,7 +124,10 @@ export default function PulsePage() {
         dispatch(updateTokenPrice({ id: token.id, ...update }));
       });
     }, 3000);
+    // Cleanup: stop the timer on unmount / before re-running the effect.
     return () => clearInterval(interval);
+  // `tokens` is a dependency, and every tick changes it, so the interval is recreated after each
+  // tick (works, slightly wasteful).
   }, [tokens, dispatch]);
 
   // ============================================================================
@@ -99,10 +143,13 @@ export default function PulsePage() {
    * - 'final-stretch': Tokens approaching milestones (Final Stretch column)
    * - 'migrated': Successfully migrated tokens (Migrated column)
    */
+  // GROUP BY CATEGORY: one memoised filter per column. Each only recomputes when `tokens` changes.
   const newPairs = useMemo(() => tokens.filter((t) => t.category === 'new'), [tokens]);
   const finalStretch = useMemo(() => tokens.filter((t) => t.category === 'final-stretch'), [tokens]);
   const migrated = useMemo(() => tokens.filter((t) => t.category === 'migrated'), [tokens]);
 
+  // FIRST LOAD: show a centred spinner until React Query has data (isLoading is true only before
+  // the first result).
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
@@ -111,6 +158,15 @@ export default function PulsePage() {
     );
   }
 
+  // RENDER OVERVIEW (JSX):
+  //   - Header bar: 'Pulse' title and decorative icon buttons (no handlers).
+  //   - `grid grid-cols-3 divide-x`: three equal columns - New Pairs, Final Stretch, Migrated.
+  //   - Each column: a header (title, P1/P2/P3 decorative buttons) and a list `{list.length > 0 ?
+  // list.map(token => <TokenCard key={token.id} token={token} />) : <empty message>}`.
+  //   - key={token.id} is the stable React key so a card is updated in place, not re-mounted, when
+  // its price changes.
+  //   KEYWORDS: conditional rendering (ternary), .map with key, empty state, CSS grid + Tailwind
+  // divide-x.
   return (
     <div className="min-h-screen bg-[#0a0a0f] pb-16">
       {/* Header with title and controls */}

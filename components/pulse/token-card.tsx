@@ -1,3 +1,21 @@
+// =====================================================================================
+// FILE: components/pulse/token-card.tsx  -  ONE COMPACT TOKEN CARD (used 3x per column on the
+// /pulse page)
+// =====================================================================================
+// KEYWORDS: presentational (props-only) component, `token` prop, derived display values, hashCode
+// (stable pseudo-random), conditional
+//           rendering, next/image with onError fallback, number formatting (K / M), Tailwind
+// utility classes.
+// It has NO state and NO effects: when Redux updates a token's price, PulsePage re-renders and
+// passes the new `token` prop, so this
+// card just re-renders with new numbers.
+// HONEST NOTES: the "time ago" badge (0s, 2m, 36s ...) is NOT real data - it is picked from a fixed
+// list using a hash of token.id, so it is
+// stable per token but meaningless. The docblock's claims about "Moralis" / "holders from explorer
+// APIs" describe the ideal, not this code:
+// the numbers come from whatever the Token object holds (CoinGecko proxy or the mock list). The
+// little icon buttons (copy / edit / explorer /
+// search) have no handlers - they are visual only.
 /**
  * Token Card Component
  * 
@@ -38,12 +56,19 @@
  * ```
  */
 
+// 'use client': it is rendered inside a client page (and uses the onError event handler), so it is
+// a Client Component.
 'use client';
 
+// The Token TYPE (id, symbol, name, price, priceChange24h, volume24h, marketCap, liquidity,
+// holders, logo, category...).
 import { Token } from '@/store/tokensSlice';
+// formatNumber: 1234567 -> '1.23M' style compact numbers.
 import { formatNumber } from '@/lib/utils';
+// next/image: lazy-loaded, size-optimised image.
 import Image from 'next/image';
 
+// Props contract: the card receives ONE token object.
 interface TokenCardProps {
   /** Token object containing all market data and metadata */
   token: Token;
@@ -62,31 +87,56 @@ interface TokenCardProps {
  * @algorithm Simple string hashing with bit shifting
  * @performance O(n) where n is string length, fast for short IDs
  */
+// hashCode: turns a string into a stable positive integer.
 function hashCode(str: string): number {
+  // Start value.
   let hash = 0;
+  // Loop over every character of the string...
   for (let i = 0; i < str.length; i++) {
+    // ...char code of this character...
     const char = str.charCodeAt(i);
+    // ...hash = hash*31 + char  ((hash << 5) - hash is hash*32 - hash). Same idea as Java's
+    // String.hashCode.
     hash = ((hash << 5) - hash) + char;
+    // `hash & hash` forces JavaScript to keep it as a 32-bit integer so it cannot grow without
+    // bound.
     hash = hash & hash; // Convert to 32-bit integer
   }
+  // Absolute value so the later `% length` index is never negative.
   return Math.abs(hash);
 }
 
+// The component. Destructures `token` from props; exported so pulse/page.tsx can import it.
 export function TokenCard({ token }: TokenCardProps) {
+  // Up or down? Decides arrow and green/red colouring.
   const isPositive = token.priceChange24h >= 0;
   
   // Generate stable pseudo-random values based on token.id for display-only fields
+  // Same id -> same hash -> same time label on every render. (Math.random would change every render
+  // and React Compiler's purity rules flag it.)
   const hash = hashCode(token.id);
+  // A fixed list of fake 'time ago' labels.
   const times = ['0s', '1s', '2m', '3m', '4m', '5m', '8m', '10s', '22s', '36s', '48s', '51s', '56s'];
+  // hash % length picks one index from the list.
   const timeAgo = times[hash % times.length];
   
   // Format real fetched price (updates every 3s via Pusher/Moralis)
+  // PRICE FORMAT: more decimals for tiny prices (< $0.01 -> 6 dp, < $1 -> 4 dp, else 2 dp). Nested
+  // ternary; same rule as formatPrice in lib/utils.ts.
   const formattedPrice = token.price < 0.01 
     ? `$${token.price.toFixed(6)}` 
     : token.price < 1 
     ? `$${token.price.toFixed(4)}` 
     : `$${token.price.toFixed(2)}`;
   
+  // RENDER OVERVIEW (JSX): one card =
+  //   - header: logo (or first-letter gradient fallback if the image is missing/broken), a green
+  // 'live' dot, symbol + short name, the fake time-ago and the formatted price
+  //   - stats row: market cap (MC) and 24 h volume, shown as M or K using a ternary on the size
+  //   - badges row: 24 h % (green/red with an arrow), liquidity, holders ('N/A' when missing)
+  //   - bottom row: holders, the fake time-ago, and a decorative Buy button.
+  //   KEYWORDS: `token.logo ? <Image/> : null` + onError that hides the <img> and reveals the next
+  // sibling fallback div (initial letter).
   return (
     <div className="group bg-[#0f0f14] border border-white/[0.08] hover:border-[#5b8def]/50 rounded-lg p-3 cursor-pointer transition-all">
       {/* Header: Logo + Name + Time */}
