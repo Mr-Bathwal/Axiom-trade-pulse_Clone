@@ -3,8 +3,6 @@
 // FILE: scripts/register-mobula-webhook.ts  -  ONE-OFF SCRIPT: REGISTER OUR PUBLIC WEBHOOK URL WITH
 // MOBULA (a crypto data API)
 // =====================================================================================
-// KEYWORDS: webhook registration, ngrok (a tunnel that exposes localhost to the internet so a third
-// party can POST to it), POST JSON, typed config interface, process.exit on failure.
 // FLOW: Mobula detects on-chain swap events -> POSTs them to OUR /api/broadcast (through the ngrok
 // tunnel) -> the route publishes a 'token.created' event to Pusher -> browsers update.
 // SECURITY WARNING: the 'Please add: MOBULA_API_KEY=' hint prints a value containing a REAL-LOOKING

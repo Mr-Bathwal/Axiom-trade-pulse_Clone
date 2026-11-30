@@ -1,9 +1,6 @@
 // FILE: components/ui/dialog.tsx - MODAL DIALOG PARTS BUILT ON RADIX DIALOG (used by
 // TokenDetailModal).
-// KEYWORDS: Portal + Overlay + Content composition, focus trap and Escape/overlay-click to close
-// (handled by Radix), `sr-only` text for the close button (screen-reader-only label), compound
-// components (Header/Footer/Title/Description).
-// ACCESSIBILITY (cross-Q): Radix sets role='dialog', aria-modal, aria-labelledby (Title) and aria-
+// ACCESSIBILITY: Radix sets role='dialog', aria-modal, aria-labelledby (Title) and aria-
 // describedby (Description) and returns focus to the trigger on close.
 // 'use client'.
 "use client"

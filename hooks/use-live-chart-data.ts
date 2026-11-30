@@ -2,13 +2,9 @@
 // FILE: hooks/use-live-chart-data.ts  -  A HOOK THAT KEEPS A ROLLING ARRAY OF { time, value }
 // POINTS FOR ONE TOKEN'S CHART
 // =====================================================================================
-// KEYWORDS: custom hook, useRef for mutable data that must NOT re-render (dataPointsRef,
-// lastPriceRef), useState for the array the chart reads, initialise ONCE per token id, append on
-// price change, cap length (rolling window), deterministic fake history (S-curve + sine waves
-// seeded by token id).
-// HONEST NOTES: the history is SYNTHETIC (derived from the current price and 24h change), not real
-// market history; the third effect is a no-op timer kept only to 'use' updateInterval; the hook is
-// not mounted by the current pages (the chart components are available but not wired).
+// NOTES: the history is SYNTHETIC (derived from the current price and 24h change), not real market
+// history; the third effect is a no-op timer kept only to 'use' updateInterval; the hook is not
+// mounted by the current pages (the chart components are available but not wired).
 // 'use client'.
 'use client';
 

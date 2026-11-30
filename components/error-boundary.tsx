@@ -1,14 +1,10 @@
 // FILE: components/error-boundary.tsx - A REACT ERROR BOUNDARY (class component) + a reusable
 // ErrorFallback
-// KEYWORDS: error boundary = a component that CATCHES errors thrown while rendering its CHILD tree
-// and shows a fallback UI instead of unmounting the whole app; static getDerivedStateFromError
-// (update state), componentDidCatch (side effects: logging), reset by clearing state.
-// WHY A CLASS (cross-Q): React only supports error boundaries as CLASS components (there is no hook
+// WHY A CLASS: React only supports error boundaries as CLASS components (there is no hook
 // equivalent); everything else in this codebase uses function components.
 // WHAT IT DOES NOT CATCH: errors in event handlers, async code (promises / setTimeout) and errors
 // thrown in the boundary itself - those need try/catch.
-// HONEST NOTE: this component is not wrapped around anything in the current pages (available, not
-// wired).
+// NOTE: this component is not wrapped around anything in the current pages (available, not wired).
 /**
  * Error Boundary Component
  * 

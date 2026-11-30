@@ -2,29 +2,24 @@
 // FILE: app/api/broadcast/route.ts  -  WEBHOOK RECEIVER THAT PUBLISHES TO THE WEBSOCKET CHANNEL
 // (server side of the live feed)
 // =====================================================================================
-// KEYWORDS: webhook (an external service POSTs to us), Pusher SERVER SDK (uses the app SECRET,
-// HTTPS trigger), channel
-//           'pulse' + event 'token.created', payload mapping with fallbacks, error handling with a
-// 500 + details,
-//           environment variables (PUSHER_APP_ID / KEY / SECRET / CLUSTER).
 // FLOW: POST /api/broadcast  ->  map the payload to a Token  ->  pusher.trigger('pulse',
 // 'token.created', token)
 //       ->  Pusher pushes it over WebSockets to every browser subscribed to 'pulse' (see hooks/use-
 // pusher-updates.ts).
 // NextResponse for JSON responses.
-// CROSS-QUESTIONS ON THIS FILE (brief answers):
-//  Q: Why a server route at all - why not publish from the browser?  A: publishing needs the Pusher
+// DESIGN NOTES ON THIS FILE:
+//  Why a server route at all - why not publish from the browser? Publishing needs the Pusher
 // SECRET; secrets must never reach the browser, so only the server (this Route Handler) holds it.
-//  Q: How does a token get to every open tab?  A: webhook/POST -> this route ->
+// How does a token get to every open tab? Webhook/POST -> this route ->
 // pusher.trigger('pulse','token.created', token) -> Pusher fans it out over WebSockets ->
 // usePusherTokenUpdates -> Redux.
-//  Q: Is the endpoint protected?  A: NO. Anyone who knows the URL can POST a fake token to every
-// connected client. A real deployment would verify the provider's webhook signature or a shared
-// secret header.
-//  Q: Why `body.data || body`?  A: providers wrap payloads differently; this accepts both shapes
+//  Is the endpoint protected? NO. Anyone who knows the URL can POST a fake token to every connected
+// client. A real deployment would verify the provider's webhook signature or a shared secret
+// header.
+//  Why `body.data || body`? Providers wrap payloads differently; this accepts both shapes
 // defensively.
-//  Q: Why hard defaults (price 0, 'UNKNOWN')?  A: a malformed payload must not crash the feed; it
-// degrades to a visible placeholder row.
+//  Why hard defaults (price 0, 'UNKNOWN')? A malformed payload must not crash the feed; it degrades
+// to a visible placeholder row.
 // NextResponse builds JSON responses with a status code.
 import { NextResponse } from 'next/server';
 // The Pusher SERVER SDK (different from pusher-js in the browser).
@@ -100,7 +95,7 @@ export async function POST(request: Request) {
       // Estimate liquidity as 30% of volume when missing.
       liquidity: tokenData.liquidity || (tokenData.volume24h || 0) * 0.3,
       // holders is random when missing.
-      // HONEST NOTE: holders is RANDOM when absent - demo data, not a real holder count.
+      // NOTE: holders is RANDOM when absent - demo data, not a real holder count.
       holders: tokenData.holders || Math.floor(Math.random() * 10000),
       // Chain from the payload or 'solana'.
       chain: tokenData.blockchain || tokenData.chain || 'solana',

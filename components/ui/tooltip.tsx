@@ -1,6 +1,4 @@
-// FILE: components/ui/tooltip.tsx - tooltip pieces on Radix Tooltip. KEYWORDS: Provider (shared
-// delay config), Root, Trigger, Portal (render outside the parent to escape overflow clipping),
-// sideOffset.
+// FILE: components/ui/tooltip.tsx - tooltip pieces on Radix Tooltip.
 // 'use client'.
 "use client"
 

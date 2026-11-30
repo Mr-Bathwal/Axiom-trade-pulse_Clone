@@ -1,7 +1,5 @@
 // FILE: components/navigation/main-nav.tsx - AN ALTERNATIVE (OLDER) NAV BAR: logo, 'Table' and
-// 'Pulse' links, a Connect Wallet button. HONEST NOTE: NOT used - the root layout mounts AxiomNav
-// instead. KEYWORDS: usePathname active-link styling, sticky + backdrop-blur, template-literal
-// classes.
+// 'Pulse' links, a Connect Wallet button. NOTE: NOT used - the root layout mounts AxiomNav instead.
 // 'use client'.
 'use client';
 

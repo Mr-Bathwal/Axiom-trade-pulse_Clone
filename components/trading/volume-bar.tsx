@@ -2,8 +2,6 @@
 // FILE: components/trading/volume-bar.tsx  -  VOLUME NUMBER + HORIZONTAL BAR (Volume column of the
 // home table)
 // =====================================================================================
-// KEYWORDS: derived value (percentage), inline style width, relative scaling against the largest
-// row (maxVolume), Tailwind transition.
 // 'use client' (it sits under a client table).
 'use client';
 

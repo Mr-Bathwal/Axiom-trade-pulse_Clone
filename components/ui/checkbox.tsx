@@ -1,6 +1,5 @@
 // FILE: components/ui/checkbox.tsx - an accessible checkbox on Radix Checkbox (keyboard + ARIA
-// included). KEYWORDS: Radix Root/Indicator parts, peer classes, Lucide Check icon shown only when
-// checked.
+// included).
 // 'use client'.
 "use client"
 

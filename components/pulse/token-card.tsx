@@ -2,15 +2,11 @@
 // FILE: components/pulse/token-card.tsx  -  ONE COMPACT TOKEN CARD (used 3x per column on the
 // /pulse page)
 // =====================================================================================
-// KEYWORDS: presentational (props-only) component, `token` prop, derived display values, hashCode
-// (stable pseudo-random), conditional
-//           rendering, next/image with onError fallback, number formatting (K / M), Tailwind
-// utility classes.
 // It has NO state and NO effects: when Redux updates a token's price, PulsePage re-renders and
 // passes the new `token` prop, so this
 // card just re-renders with new numbers.
-// HONEST NOTES: the "time ago" badge (0s, 2m, 36s ...) is NOT real data - it is picked from a fixed
-// list using a hash of token.id, so it is
+// NOTES: the "time ago" badge (0s, 2m, 36s ...) is NOT real data - it is picked from a fixed list
+// using a hash of token.id, so it is
 // stable per token but meaningless. The docblock's claims about "Moralis" / "holders from explorer
 // APIs" describe the ideal, not this code:
 // the numbers come from whatever the Token object holds (CoinGecko proxy or the mock list). The
@@ -135,8 +131,6 @@ export function TokenCard({ token }: TokenCardProps) {
   //   - stats row: market cap (MC) and 24 h volume, shown as M or K using a ternary on the size
   //   - badges row: 24 h % (green/red with an arrow), liquidity, holders ('N/A' when missing)
   //   - bottom row: holders, the fake time-ago, and a decorative Buy button.
-  //   KEYWORDS: `token.logo ? <Image/> : null` + onError that hides the <img> and reveals the next
-  // sibling fallback div (initial letter).
   return (
     <div className="group bg-[#0f0f14] border border-white/[0.08] hover:border-[#5b8def]/50 rounded-lg p-3 cursor-pointer transition-all">
       {/* Header: Logo + Name + Time */}

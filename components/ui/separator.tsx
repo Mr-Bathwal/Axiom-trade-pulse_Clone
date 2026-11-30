@@ -1,6 +1,5 @@
 // FILE: components/ui/separator.tsx - a thin line (horizontal or vertical) built on Radix
-// Separator. KEYWORDS: Radix primitive, `decorative` (true = purely visual, hidden from screen
-// readers), orientation prop switching width/height classes.
+// Separator.
 // 'use client'.
 "use client"
 

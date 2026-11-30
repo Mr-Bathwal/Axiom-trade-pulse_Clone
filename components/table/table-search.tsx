@@ -1,7 +1,5 @@
 // FILE: components/table/table-search.tsx - THE SEARCH BOX (controlled input with a magnifier
-// icon). KEYWORDS: controlled component, value + onChange passed from the parent, absolute-
-// positioned icon inside a relative wrapper. NOTE: no debounce - it filters on every keystroke.
-// 'use client'.
+// icon).
 'use client';
 
 // Shared Input and the search icon.

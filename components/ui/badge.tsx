@@ -1,6 +1,5 @@
 // FILE: components/ui/badge.tsx - a small pill label with cva variants (default, secondary,
-// destructive, outline). KEYWORDS: cva, VariantProps, a plain function component spreading the rest
-// of the div props.
+// destructive, outline).
 import * as React from "react"
 // cva + VariantProps (see button.tsx).
 import { cva, type VariantProps } from "class-variance-authority"

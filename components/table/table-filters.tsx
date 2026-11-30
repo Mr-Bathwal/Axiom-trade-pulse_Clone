@@ -1,6 +1,5 @@
 // FILE: components/table/table-filters.tsx - TWO DROPDOWNS (price range, 24h volume range) + a
-// reset button. KEYWORDS: controlled Select (value + onValueChange), option VALUES are the strings
-// the table's filter switch expects, props-down/events-up (no state here).
+// reset button.
 // 'use client'.
 'use client';
 

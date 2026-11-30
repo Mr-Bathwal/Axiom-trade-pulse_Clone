@@ -1,11 +1,8 @@
 // FILE: components/token-quick-info.tsx - A POPOVER 'QUICK INFO' CARD ATTACHED TO ANY TRIGGER
 // ELEMENT (price, change, 4 stats, category, Quick Buy / View Details)
-// KEYWORDS: Popover primitive (Radix via the UI kit), `asChild` (render the trigger as YOUR element
-// instead of an extra wrapper), render-props-style `children` as the trigger, small helper
-// component (QuickStat), conditional rendering.
-// HONEST NOTES: not mounted by any page in this repo (a ready-to-use component); the footer text
-// 'Updates every 3s via Pusher' is aspirational - the card shows whatever `token` prop it is given;
-// 'Quick Buy' has no handler; the explorer link uses Etherscan with token.id (illustrative).
+// NOTES: not mounted by any page in this repo (a ready-to-use component); the footer text 'Updates
+// every 3s via Pusher' is aspirational - the card shows whatever `token` prop it is given; 'Quick
+// Buy' has no handler; the explorer link uses Etherscan with token.id (illustrative).
 /**
  * Token Quick Info Popover Component
  * 
@@ -87,7 +84,7 @@ export function TokenQuickInfo({
   return (
     <Popover>
       {/* `asChild` = do NOT add a wrapper button; attach the trigger behaviour to the child */}
-      {/* element itself (WHY, cross-Q: avoids nested buttons / invalid HTML). */}
+      {/* element itself (WHY: avoids nested buttons / invalid HTML). */}
       <PopoverTrigger asChild>{children}</PopoverTrigger>
       {/* The floating card: 320px wide, offset 5px from the trigger, no padding so the */}
       {/* header gradient can touch the edges. */}

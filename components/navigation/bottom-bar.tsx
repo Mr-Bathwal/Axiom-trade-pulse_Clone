@@ -1,10 +1,8 @@
 // FILE: components/navigation/bottom-bar.tsx - THE THIN STATUS BAR FIXED TO THE BOTTOM OF THE
 // SCREEN (presets, quick links, price, connection status, social icons)
-// KEYWORDS: `fixed bottom-0 left-0 right-0` (pinned to the viewport), flex with three groups (left
-// / centre / right), inline SVG icons.
-// HONEST NOTES: this bar is a VISUAL CLONE. The '$166.25' value and 'Connection is stable' are
-// hard-coded text (not wired to the Redux price or to the Pusher connection state); the buttons
-// have no handlers.
+// NOTES: this bar is a VISUAL CLONE. The '$166.25' value and 'Connection is stable' are hard-coded
+// text (not wired to the Redux price or to the Pusher connection state); the buttons have no
+// handlers.
 // 'use client'.
 'use client';
 

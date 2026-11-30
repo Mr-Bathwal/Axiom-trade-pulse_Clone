@@ -1,6 +1,5 @@
 // FILE: components/ui/card.tsx - a family of layout building blocks: Card, CardHeader, CardTitle,
-// CardDescription, CardContent, CardFooter. KEYWORDS: compound components (small parts that
-// compose), forwardRef on each, className merge.
+// CardDescription, CardContent, CardFooter.
 import * as React from "react";
 import { cn } from "@/lib/utils";
 

@@ -2,9 +2,6 @@
 // FILE: components/providers.tsx  -  REDUX + REACT QUERY PROVIDERS (wrapped around the whole app in
 // layout.tsx)
 // =====================================================================================
-// KEYWORDS: Context providers, QueryClient, staleTime, refetchInterval (30 s), useState lazy
-// initialiser (so the client is
-//           created ONCE per component instance), Redux <Provider store=...>.
 // WHY BOTH: the assignment asked for Redux Toolkit AND React Query. React Query owns fetching and
 // caching (server state);
 // Redux holds the shared client copy of the tokens plus favourites. COST: two sources of truth.
@@ -21,14 +18,14 @@ import { store } from '@/store';
 import { ReactNode, useState } from 'react';
 
 // Providers wraps its children with both providers.
-// CROSS-Q: WHY a separate Providers client component? The root layout is a SERVER component, and
-// context providers need client-side React state; this thin wrapper marks the client boundary.
+// DESIGN NOTE: WHY a separate Providers client component? The root layout is a SERVER component,
+// and context providers need client-side React state; this thin wrapper marks the client boundary.
 export function Providers({ children }: { children: ReactNode }) {
   // useState with a FUNCTION: the QueryClient is created only on the first render and then kept.
   // (Creating it in the render body would reset the cache on every render.)
-  // WHY useState(() => new QueryClient()) and not a module-level constant (cross-Q): a module-level
-  // client would be SHARED between users/requests during server rendering (cache leakage); creating
-  // it once per component instance keeps each browser session isolated.
+  // WHY useState(() => new QueryClient()) and not a module-level constant: a module-level client
+  // would be SHARED between users/requests during server rendering (cache leakage); creating it
+  // once per component instance keeps each browser session isolated.
   const [queryClient] = useState(() => new QueryClient({
     // Default options for every query.
     defaultOptions: {

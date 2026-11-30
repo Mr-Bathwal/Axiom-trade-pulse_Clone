@@ -1,6 +1,5 @@
 // FILE: components/ui/popover.tsx - popover pieces on Radix Popover (click-to-open floating panel;
-// used by TokenQuickInfo). KEYWORDS: Root/Trigger/Anchor/Content/Portal, `align` and `sideOffset`
-// positioning, focus management and Escape handled by Radix.
+// used by TokenQuickInfo).
 // 'use client'.
 "use client"
 

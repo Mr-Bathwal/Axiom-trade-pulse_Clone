@@ -1,8 +1,5 @@
 // FILE: components/trading/market-stats-bar.tsx - A 4-CARD SUMMARY STRIP (24h volume, market cap,
 // gainers/losers, average change) computed from the token list
-// KEYWORDS: useMemo derived statistics, Array.reduce / filter, conditional colours, template-
-// literal classNames. HONEST NOTES: not mounted by the current pages; `avgChange` divides by
-// tokens.length, so an EMPTY list gives NaN (0/0) - a guard would be needed in production.
 // 'use client'.
 'use client';
 

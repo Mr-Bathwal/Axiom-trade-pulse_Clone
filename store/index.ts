@@ -1,9 +1,6 @@
 // =====================================================================================
 // FILE: store/index.ts  -  THE REDUX STORE
 // =====================================================================================
-// KEYWORDS: configureStore, reducer map (one slice: tokens), middleware, serializableCheck,
-// RootState / AppDispatch
-//           types inferred from the store.
 // configureStore: Redux Toolkit's store factory (adds sensible default middleware and Redux
 // DevTools).
 import { configureStore } from '@reduxjs/toolkit';
@@ -11,9 +8,9 @@ import { configureStore } from '@reduxjs/toolkit';
 import tokensReducer from './tokensSlice';
 
 // Create the single store for the app. It is provided to React in components/providers.tsx.
-// CROSS-Q: WHY a store at all next to React Query? Redux holds the SHARED CLIENT copy that three
-// writers mutate (REST sync, the 3 s price ticker, WebSocket additions) and that favourites live
-// on; React Query alone caches server responses but is not meant for client-side edits.
+// DESIGN NOTE: WHY a store at all next to React Query? Redux holds the SHARED CLIENT copy that
+// three writers mutate (REST sync, the 3 s price ticker, WebSocket additions) and that favourites
+// live on; React Query alone caches server responses but is not meant for client-side edits.
 export const store = configureStore({
   // State shape: { tokens: <tokensSlice state> }.
   reducer: {
@@ -26,10 +23,9 @@ export const store = configureStore({
     // getDefaultMiddleware gives RTK's defaults (thunk, immutability and serialisability checks).
     getDefaultMiddleware({
       // Turn the serialisable-value check off (it warns if non-plain objects are stored).
-      // WHY serializableCheck: false (cross-Q): RTK's dev-time check warns about non-serialisable
-      // values in state/actions (functions, Dates...). It is switched off here to avoid noisy
-      // warnings; the state itself holds only plain JSON data, so keeping the check ON would also
-      // work.
+      // WHY serializableCheck: false: RTK's dev-time check warns about non-serialisable values in
+      // state/actions (functions, Dates...). It is switched off here to avoid noisy warnings; the
+      // state itself holds only plain JSON data, so keeping the check ON would also work.
       serializableCheck: false,
     }),
 });

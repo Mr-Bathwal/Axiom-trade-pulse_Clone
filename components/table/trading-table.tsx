@@ -2,16 +2,12 @@
 // FILE: components/table/trading-table.tsx  -  THE MAIN TOKEN TABLE ON THE HOME PAGE ("/")
 // (app/page.tsx renders <TradingTable />)
 // =====================================================================================
-// KEYWORDS: TanStack Table (headless, column defs, sorting), React Query (useQuery, 30 s refetch),
-// Redux Toolkit (useSelector,
-//           useDispatch), useMemo / useCallback (memoisation), framer-motion, derived state
-// (filteredTokens), CSV export (Blob).
 // DATA FLOW:  fetchTokens() --(useQuery)--> `data` --(useEffect + dispatch(setTokens))--> Redux
 // store --(useSelector)--> `tokens`
 //             --(useMemo filter)--> filteredTokens --(useReactTable)--> table rows
 // --(flexRender)--> <tr>/<td>.
-// HONEST NOTE: the 3-second price movement on THIS page is a CLIENT-SIDE SIMULATION
-// (simulatePriceUpdate in a setInterval).
+// NOTE: the 3-second price movement on THIS page is a CLIENT-SIDE SIMULATION (simulatePriceUpdate
+// in a setInterval).
 //              The real Pusher WebSocket hook (hooks/use-pusher-updates.ts) is mounted on the
 // /pulse page, not here.
 //              The big comment above the component says "via Pusher" - read the code, the ticker
@@ -111,19 +107,19 @@ import { SparklineChart } from '@/components/trading/sparkline-chart';
  */
 // The component. It owns: the Redux read, React Query fetch, filter state, the ticker, the column
 // config, and the render.
-// CROSS-QUESTIONS ON THIS FILE (brief answers):
-//  Q: WHY TanStack Table and not a hand-written <table>?  A: it is HEADLESS - it gives sorting/row
-// models and column definitions but no markup, so we keep full control of styling; sorting would
-// otherwise be hand-rolled.
-//  Q: WHY useMemo for columns?  A: column definitions are objects/functions; re-creating them every
-// render makes the table rebuild its model. useMemo keeps the same array until its dependencies
-// change (note maxVolume changes every tick).
-//  Q: WHY derive filteredTokens with useMemo instead of storing it in state?  A: it is a pure
-// function of tokens + filters; storing it would duplicate data and risk it going stale.
-//  Q: WHY dispatch to Redux for favourites instead of local state?  A: the same list is shared with
-// other views and must survive sorting/filtering; local state per row would be lost on re-render.
-//  Q: Is the 3-second price change real?  A: no - simulatePriceUpdate nudges prices client-side;
-// real updates come over the Pusher WebSocket on /pulse.
+// DESIGN NOTES ON THIS FILE:
+//  WHY TanStack Table and not a hand-written <table>? It is HEADLESS - it gives sorting/row models
+// and column definitions but no markup, so we keep full control of styling; sorting would otherwise
+// be hand-rolled.
+//  WHY useMemo for columns? Column definitions are objects/functions; re-creating them every render
+// makes the table rebuild its model. useMemo keeps the same array until its dependencies change
+// (note maxVolume changes every tick).
+//  WHY derive filteredTokens with useMemo instead of storing it in state? It is a pure function of
+// tokens + filters; storing it would duplicate data and risk it going stale.
+//  WHY dispatch to Redux for favourites instead of local state? The same list is shared with other
+// views and must survive sorting/filtering; local state per row would be lost on re-render. Is the
+// 3-second price change real? No - simulatePriceUpdate nudges prices client-side; real updates come
+// over the Pusher WebSocket on /pulse.
 export function TradingTable() {
   // ============================================================================
   // State Management
@@ -187,9 +183,9 @@ export function TradingTable() {
   useEffect(() => {
     // Guard: `data` is undefined until the first fetch finishes.
     if (data) {
-      // setTokens REPLACES the whole token list in Redux. HONEST NOTE: that means ticker-simulated
-      // prices, isFavorite flags and WebSocket-added tokens are overwritten whenever React Query
-      // delivers changed data (every 30 s refetch).
+      // setTokens REPLACES the whole token list in Redux. NOTE: that means ticker-simulated prices,
+      // isFavorite flags and WebSocket-added tokens are overwritten whenever React Query delivers
+      // changed data (every 30 s refetch).
       dispatch(setTokens(data));
     }
   // Dependency array: re-run only when `data` changes (dispatch is stable).
@@ -636,8 +632,6 @@ export function TradingTable() {
   // table.getRowModel().rows. flexRender runs each column's `header`/`cell`
   //      function. Each <motion.tr> fades in and slides up with a delay of index*0.05 s (a
   // staggered entrance).
-  //   KEYWORDS here: flexRender, getHeaderGroups, getRowModel, key={row.id} (stable React keys),
-  // framer-motion stagger.
   return (
     // ROOT <div> of the table page; children: the secondary nav bar, the toolbar, then the table
     // card.

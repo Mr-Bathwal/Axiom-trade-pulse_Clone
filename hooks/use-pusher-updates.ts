@@ -1,38 +1,29 @@
 // =====================================================================================
-// FILE: hooks/use-pusher-updates.ts  -  THE WEBSOCKET LIVE FEED ("WebSocket-driven live market
-// feeds", CV keyword)
+// FILE: hooks/use-pusher-updates.ts - THE WEBSOCKET LIVE FEED ("WebSocket-driven live market
+// feeds")
 // =====================================================================================
 // WHAT IT IS: a custom hook that connects the browser to Pusher Channels (a MANAGED WEBSOCKET
 // service), subscribes to
 // the 'pulse' channel and, for every 'token.created' event, dispatches addNewToken into the Redux
 // store.
-// KEYWORDS: WebSocket (ws / wss), Pusher Channels (channel + event), SINGLETON connection shared by
-// all components,
-//           SUBSCRIBER COUNT (reference counting), 100 ms grace period (React StrictMode / hot
-// reload),
-//           activityTimeout (ping after silence), pongTimeout (dead-connection detection),
-// unavailableTimeout,
-//           connection state machine (connecting, connected, unavailable, failed, disconnected),
-// bind / unbind,
-//           cleanup in useEffect, `isActive` flag, useRef for the latest handler, Redux dispatch.
 // WHAT IS REAL: this WebSocket carries NEW-TOKEN events (published by a webhook route and a poller
 // script).
 //               The 3-second price ticks elsewhere in the app are simulated on the client.
 // WHERE IT RUNS: it is mounted on the Pulse page (app/pulse/page.tsx), not on the main table page.
 // 'use client': hooks and WebSocket access need the browser.
-// CROSS-QUESTIONS ON THIS FILE (brief answers):
-//  Q: WHY Pusher and not a raw WebSocket / Socket.IO / SSE?  A: Pusher is a MANAGED WebSocket
-// service: reconnection, heartbeats, fan-out and scaling are handled for us; the Next.js app
-// (serverless-style) does not have to keep a socket server alive. Trade-off: vendor dependency +
-// cost, and a fixed event vocabulary.
-//  Q: WHY a module-level singleton?  A: one browser tab = ONE WebSocket, however many components
+// DESIGN NOTES ON THIS FILE:
+//  WHY Pusher and not a raw WebSocket / Socket.IO / SSE? Pusher is a MANAGED WebSocket service:
+// reconnection, heartbeats, fan-out and scaling are handled for us; the Next.js app (serverless-
+// style) does not have to keep a socket server alive. Trade-off: vendor dependency + cost, and a
+// fixed event vocabulary.
+//  WHY a module-level singleton? One browser tab = ONE WebSocket, however many components
 // subscribe. Creating a connection per component would open N sockets and N subscriptions.
-//  Q: WHY a subscriber counter and a 100 ms delay before disconnecting?  A: React StrictMode / hot
-// reload unmount-then-remount a component instantly; without the grace period we would tear down
-// and rebuild the socket on every remount.
-//  Q: Is the Pusher key a secret?  A: No - the KEY and cluster are public by design; only the
-// SECRET (used server-side in /api/broadcast) must stay private.
-//  Q: Where do events come from?  A: the server triggers 'token.created' on channel 'pulse' (POST
+//  WHY a subscriber counter and a 100 ms delay before disconnecting? React StrictMode / hot reload
+// unmount-then-remount a component instantly; without the grace period we would tear down and
+// rebuild the socket on every remount.
+//  Is the Pusher key a secret? No - the KEY and cluster are public by design; only the SECRET (used
+// server-side in /api/broadcast) must stay private.
+//  Where do events come from? The server triggers 'token.created' on channel 'pulse' (POST
 // /api/broadcast, the Pusher webhook, or scripts/mobula-poller.ts). If nothing publishes, nothing
 // arrives.
 'use client';
@@ -42,9 +33,8 @@ import { useEffect, useRef } from 'react';
 // useDispatch: gives a function to send actions to the Redux store.
 import { useDispatch } from 'react-redux';
 // pusher-js: Pusher's browser SDK. It manages the WebSocket, reconnection and heartbeats for us.
-// WHY pusher-js on the client (cross-Q): it wraps the raw WebSocket with automatic reconnection
-// (exponential backoff), heartbeats, and channel subscriptions, so none of that is hand-written
-// here.
+// WHY pusher-js on the client: it wraps the raw WebSocket with automatic reconnection (exponential
+// backoff), heartbeats, and channel subscriptions, so none of that is hand-written here.
 import Pusher from 'pusher-js';
 // addNewToken: the Redux action that inserts a token at the top of the list (ignores duplicates).
 import { addNewToken } from '@/store/tokensSlice';
@@ -60,8 +50,8 @@ if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
 
 // SINGLETON STATE lives at MODULE level (outside React), so it is shared by every component that
 // uses the hook.
-// WHY module scope and not useRef/useState (cross-Q): React state is per component instance; the
-// connection must outlive any single component and be shared by all of them.
+// WHY module scope and not useRef/useState: React state is per component instance; the connection
+// must outlive any single component and be shared by all of them.
 // Singleton Pusher instance - shared across all mounts
 // The one Pusher client (WebSocket connection) for the whole app, or null before the first use.
 let pusherInstance: Pusher | null = null;
@@ -179,9 +169,9 @@ export function usePusherTokenUpdates() {
       console.log('📡 Subscribing to "pulse" channel...');
       // subscribe('pulse'): join the PUBLIC channel named 'pulse'. Public channels need no auth
       // endpoint.
-      // WHY a PUBLIC channel (cross-Q): the feed is the same for every viewer and carries no
-      // private data, so no auth endpoint is needed. A private-/presence- channel would require an
-      // /api/pusher/auth route that signs each subscription.
+      // WHY a PUBLIC channel: the feed is the same for every viewer and carries no private data, so
+      // no auth endpoint is needed. A private-/presence- channel would require an /api/pusher/auth
+      // route that signs each subscription.
       channelInstance = pusherInstance.subscribe('pulse');
       
       // Add channel-specific event handlers

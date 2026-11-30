@@ -2,12 +2,9 @@
 // FILE: components/trading/sparkline-chart.tsx  -  TINY INLINE SVG LINE CHART (used in the Price
 // column of the home table)
 // =====================================================================================
-// KEYWORDS: hand-written SVG (no chart library), <polyline> + <polygon> fill, coordinate mapping
-// (normalise value -> y), useMemo,
-//           viewBox, preserveAspectRatio='none', linearGradient fill.
 // ALGORITHM: x = index / (n - 1) * width ; y = height - (value - min) / (max - min) * height  (y is
 // flipped because SVG's y axis points DOWN).
-// HONEST NOTE: the data fed in is 20 MOCK points generated around the current price (see
+// NOTE: the data fed in is 20 MOCK points generated around the current price (see
 // generateSparklineData in trading-table.tsx),
 // not real history. The lightweight-charts components in components/charts/ are the heavier chart
 // option and are not mounted on the pages.

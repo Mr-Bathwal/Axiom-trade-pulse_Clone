@@ -1,11 +1,7 @@
 // FILE: components/ui/button.tsx - THE shadcn/ui BUTTON: class-variance-authority (cva) variants +
 // Radix Slot (`asChild`) + forwardRef
-// KEYWORDS: cva (declares variant/size class sets and defaults), VariantProps (derives prop types
-// from the cva config), React.forwardRef (so a parent can get the real <button> DOM node),
-// Slot/asChild (render as another element, e.g. a Link, while keeping button styles), cn() to merge
-// caller classes.
-// WHY shadcn-style (cross-Q): the component source is copied INTO the repo (not an npm black box),
-// so it can be restyled freely; Radix/cva supply behaviour and variants.
+// WHY shadcn-style: the component source is copied INTO the repo (not an npm black box), so it can
+// be restyled freely; Radix/cva supply behaviour and variants.
 // React for types and forwardRef.
 import * as React from "react";
 // Slot: a Radix helper that merges its props onto its single child instead of rendering its own

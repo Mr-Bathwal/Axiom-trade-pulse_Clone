@@ -1,6 +1,4 @@
-// FILE: components/ui/scroll-area.tsx - custom-styled scrollbars on Radix ScrollArea. KEYWORDS:
-// Viewport (the scrolling region), ScrollBar (vertical/horizontal), Thumb (the draggable part),
-// Corner.
+// FILE: components/ui/scroll-area.tsx - custom-styled scrollbars on Radix ScrollArea.
 // 'use client'.
 "use client"
 

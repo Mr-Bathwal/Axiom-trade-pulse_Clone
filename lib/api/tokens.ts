@@ -1,21 +1,18 @@
 // =====================================================================================
 // FILE: lib/api/tokens.ts  -  CLIENT-SIDE TOKEN FETCH + THE SIMULATED PRICE TICK
 // =====================================================================================
-// KEYWORDS: fetch from our OWN route handler (/api/tokens) to avoid CORS, graceful fallback to mock
-// data, async/await with
-//           try/catch, Math.random simulation, TypeScript return types.
 // THE SIMULATION: simulatePriceUpdate nudges a price by a small random amount. The 3-second ticker
 // in the table and Pulse pages
 // dispatches it, so the UI feels live even when free market APIs are rate-limited. A real feed
 // would replace it, but the
 // Redux action (updateTokenPrice) would stay the same.
 // The Token type.
-// CROSS-QUESTIONS ON THIS FILE (brief answers):
-//  Q: WHY call our own /api/tokens instead of CoinGecko directly?  A: CORS, rate limits and server-
-// side caching - the route handler does the upstream call once and shares it.
-//  Q: WHY a mock fallback?  A: the UI must always have something to show (demo reliability); a
-// failed fetch degrades to five hard-coded tokens instead of an empty page.
-//  Q: Does `next: { revalidate: 60 }` do anything here?  A: NO - it is a Next.js SERVER-side fetch
+// DESIGN NOTES ON THIS FILE:
+//  WHY call our own /api/tokens instead of CoinGecko directly? CORS, rate limits and server- side
+// caching - the route handler does the upstream call once and shares it.
+//  WHY a mock fallback? The UI must always have something to show (demo reliability); a failed
+// fetch degrades to five hard-coded tokens instead of an empty page.
+//  Does `next: { revalidate: 60 }` do anything here? NO - it is a Next.js SERVER-side fetch
 // extension; in the browser it is ignored. Real caching here comes from React Query (staleTime) and
 // the route's own revalidate.
 import { Token } from '@/store/tokensSlice';
@@ -52,7 +49,7 @@ export async function fetchTokens(): Promise<Token[]> {
     // fetch with Next's caching hint.
     // Relative URL: same origin as the page.
     const response = await fetch('/api/tokens', {
-      // HONEST NOTE: ignored in the browser (see the cross-question above).
+      // NOTE: ignored in the browser (see the cross-question above).
       next: { revalidate: 60 } // Cache for 60 seconds
     });
     

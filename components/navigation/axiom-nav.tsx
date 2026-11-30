@@ -1,11 +1,9 @@
 // FILE: components/navigation/axiom-nav.tsx - THE TOP NAVIGATION BAR (logo, section links,
 // search/SOL/Deposit/icon buttons)
-// KEYWORDS: usePathname (highlight the active link), data-driven links, sticky header (sticky top-0
-// z-50), reuse of the UI Button, template-literal conditional classes.
-// HONEST NOTES: only '/' (Discover) and '/pulse' exist as pages; the other links (Trackers,
-// Perpetuals, Yield, Vision, Portfolio, Rewards) point to routes that are not implemented (they
-// would 404) and are never marked active. Search, SOL, Deposit, Star, Bell, Mail, Wallet and
-// Profile are visual only (no handlers).
+// NOTES: only '/' (Discover) and '/pulse' exist as pages; the other links (Trackers, Perpetuals,
+// Yield, Vision, Portfolio, Rewards) point to routes that are not implemented (they would 404) and
+// are never marked active. Search, SOL, Deposit, Star, Bell, Mail, Wallet and Profile are visual
+// only (no handlers).
 // 'use client': usePathname is a client hook.
 'use client';
 

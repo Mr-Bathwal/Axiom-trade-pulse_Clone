@@ -1,11 +1,7 @@
 // FILE: components/ui/select.tsx - STYLED DROPDOWN (select) BUILT ON RADIX SELECT; used by the
 // table's price/volume filters.
-// KEYWORDS: Radix compound component (Root, Trigger, Value, Content, Item, Group, Label, Separator,
-// scroll buttons), forwardRef on every part, Portal (renders the menu outside the DOM tree so it is
-// not clipped), `position='popper'` (floating positioning), CSS variables supplied by Radix
-// (--radix-select-trigger-width ...).
-// WHY Radix (cross-Q): a native <select> cannot be styled; Radix gives a fully custom, keyboard-
-// accessible listbox (typeahead, arrow keys, aria roles).
+// WHY Radix: a native <select> cannot be styled; Radix gives a fully custom, keyboard- accessible
+// listbox (typeahead, arrow keys, aria roles).
 // 'use client': Radix uses state and DOM events.
 "use client"
 

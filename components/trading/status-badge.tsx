@@ -1,6 +1,4 @@
 // FILE: components/trading/status-badge.tsx - A BADGE THAT LABELS A TOKEN BY ITS 24h CHANGE.
-// KEYWORDS: threshold ladder with early returns (>= 10 Hot, >= 5 Rising, <= -5 Cold, else Stable),
-// icon + text (not colour alone), presentational.
 // 'use client'.
 'use client';
 

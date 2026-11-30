@@ -2,12 +2,9 @@
 // FILE: components/charts/price-chart.tsx  -  THE FULL-SIZE PRICE CHART (lightweight-charts area
 // series with axes, grid, crosshair, resize handling)
 // =====================================================================================
-// KEYWORDS: imperative chart in an effect, cleanup with chart.remove(), window resize listener,
-// crosshair options, area-series colours from `isPositive`, two effects: (1) create/replace the
-// chart, (2) stream new points.
-// HONEST NOTES: effect 1 depends on [width, height, isPositive, data], so ANY data change tears the
-// chart down and rebuilds it (the incremental path in effect 2 is therefore partly redundant); and
-// the component is not mounted by the current pages.
+// NOTES: effect 1 depends on [width, height, isPositive, data], so ANY data change tears the chart
+// down and rebuilds it (the incremental path in effect 2 is therefore partly redundant); and the
+// component is not mounted by the current pages.
 // 'use client'.
 'use client';
 

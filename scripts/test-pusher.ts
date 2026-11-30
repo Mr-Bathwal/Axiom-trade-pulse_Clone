@@ -3,15 +3,11 @@
 // FILE: scripts/test-pusher.ts  -  A MANUAL SMOKE TEST FOR THE WEBSOCKET PIPELINE (env vars present
 // -> GET /api/broadcast -> POST a test token)
 // =====================================================================================
-// KEYWORDS: a standalone Node script run with `tsx` (TypeScript executed directly), dotenv (loads
-// .env.local), process.exit codes (1 = failure), fetch against the local dev server, checking the
-// whole publish path (route -> Pusher).
-// SECURITY WARNING (be ready to say this yourself): the 'Please add them to .env.local' hint block
-// prints a hint that contains a REAL-LOOKING Pusher app id/key/secret as 'values to put in
-// .env.local'. Credentials must never be committed to source control: if this repo is or was
-// public, the Pusher SECRET and the Mobula key (see register-mobula-webhook.ts) should be ROTATED
-// in their dashboards and the hint replaced with placeholders. This comment deliberately does not
-// repeat the values.
+// SECURITY WARNING: the 'Please add them to .env.local' hint block prints a hint that contains a
+// REAL-LOOKING Pusher app id/key/secret as 'values to put in .env.local'. Credentials must never be
+// committed to source control: if this repo is or was public, the Pusher SECRET and the Mobula key
+// (see register-mobula-webhook.ts) should be ROTATED in their dashboards and the hint replaced with
+// placeholders. This comment deliberately does not repeat the values.
 // Shebang: lets the file be run directly with `tsx` (a TypeScript runner).
 /**
  * Test Pusher WebSocket Connection and Broadcasting

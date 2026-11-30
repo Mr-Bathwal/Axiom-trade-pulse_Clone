@@ -1,5 +1,5 @@
 // FILE: components/ui/skeleton.tsx - the grey pulsing placeholder box used by the loading
-// skeletons. KEYWORDS: Tailwind `animate-pulse`, className merge, spreading div props.
+// skeletons.
 import { cn } from "@/lib/utils"
 
 // Skeleton: renders a rounded translucent block that fades in and out (CSS animation) to signal

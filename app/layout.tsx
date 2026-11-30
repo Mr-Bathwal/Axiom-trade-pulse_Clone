@@ -30,9 +30,9 @@ export const metadata: Metadata = {
 
 // RootLayout: receives `children` = the active page. `Readonly<{ children: React.ReactNode }>` is
 // the typed props object.
-// CROSS-Q: this is a SERVER component (no 'use client'), so it can export `metadata` and load the
-// font; the interactive pieces (Providers, AxiomNav, BottomBar) are client components imported into
-// it.
+// DESIGN NOTE: this is a SERVER component (no 'use client'), so it can export `metadata` and load
+// the font; the interactive pieces (Providers, AxiomNav, BottomBar) are client components imported
+// into it.
 export default function RootLayout({
   children,
 }: Readonly<{

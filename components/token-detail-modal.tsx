@@ -2,16 +2,13 @@
 // FILE: components/token-detail-modal.tsx  -  A "TOKEN DETAILS" DIALOG (price, stats, tabs, copy /
 // share / favourite)
 // =====================================================================================
-// KEYWORDS: Radix-style Dialog primitive (accessible modal: focus trap, Escape, aria), controlled
-// component (isOpen / onClose / token props), early return for a null token, Clipboard API, Web
-// Share API with a clipboard fallback, Tabs, small helper component (InfoRow).
-// HONEST NOTES: (1) this component is NOT mounted by any page in this repo - it is an unused/ready-
-// to-wire component. (2) The 'Chart' tab is a placeholder ('waiting for live data'), despite the
+// NOTES: (1) this component is NOT mounted by any page in this repo - it is an unused/ready- to-
+// wire component. (2) The 'Chart' tab is a placeholder ('waiting for live data'), despite the
 // header comment about lazy-loaded charts. (3) 'Last updated' shows the time of the RENDER (new
 // Date()), not the time of the data. (4) The explorer button opens Etherscan with `token.id`, but
 // ids here are list positions / Solana-style tokens, so that link is illustrative only.
-// WHY a modal for details (cross-Q): keeps the table context visible behind it and lets the same
-// Token object (already in Redux) be shown in more detail without a new route.
+// WHY a modal for details: keeps the table context visible behind it and lets the same Token object
+// (already in Redux) be shown in more detail without a new route.
 /**
  * Token Detail Modal Component
  * 
@@ -40,8 +37,8 @@ import { Token } from '@/store/tokensSlice';
 // Display formatters ($ price, +x.xx %, compact numbers like 1.2M).
 import { formatPrice, formatPercentage, formatNumber } from '@/lib/utils';
 // Dialog building blocks from our UI kit (wrapping Radix Dialog): root, content panel, header,
-// title and description. WHY a primitive (cross-Q): focus trapping, Escape-to-close, scroll lock
-// and ARIA roles for free.
+// title and description. WHY a primitive: focus trapping, Escape-to-close, scroll lock and ARIA
+// roles for free.
 import {
   Dialog,
   DialogContent,

@@ -2,10 +2,6 @@
 // FILE: store/tokensSlice.ts  -  THE REDUX TOOLKIT SLICE (all token state + the actions that change
 // it)
 // =====================================================================================
-// KEYWORDS: Redux Toolkit createSlice, reducers, actions, IMMER (write "mutating" code, get
-// immutable updates),
-//           PayloadAction<T>, initial state, TypeScript interfaces, optional fields (?), string-
-// literal unions.
 // THE ACTIONS: setTokens (replace the whole list; used after a REST fetch), addNewToken (insert at
 // the top, ignore a
 // duplicate id; used by the WebSocket), updateTokenPrice (change one token's price; used by the
@@ -16,21 +12,21 @@
 // REST refetch. A fix is to merge by id.
 // createSlice builds a reducer plus action creators from one object; PayloadAction types an
 // action's payload.
-// CROSS-QUESTIONS ON THIS FILE (brief answers):
-//  Q: WHY Redux Toolkit AND React Query?  A: the assignment asked for both. React Query owns
+// DESIGN NOTES ON THIS FILE:
+//  WHY Redux Toolkit AND React Query? The assignment asked for both. React Query owns
 // FETCHING/caching (server state); Redux holds the shared client copy that the WebSocket and the
 // ticker also write to. Cost: two sources of truth and a sync effect.
-//  Q: Why can reducers 'mutate' state?  A: Immer. RTK wraps each reducer, records the changes on a
-// draft and produces a new immutable object.
-//  Q: Known limitation?  A: setTokens REPLACES the list, so favourites and WebSocket-added tokens
-// are overwritten whenever the REST data changes; a real app would MERGE by id.
-//  Q: Why is `updateTokenPrice` a linear search?  A: lists are tiny (a handful of tokens); a
-// normalised {ids, entities} shape (createEntityAdapter) would be the scalable choice.
+//  Why can reducers 'mutate' state? Immer. RTK wraps each reducer, records the changes on a draft
+// and produces a new immutable object.
+//  Known limitation? SetTokens REPLACES the list, so favourites and WebSocket-added tokens are
+// overwritten whenever the REST data changes; a real app would MERGE by id.
+//  Why is `updateTokenPrice` a linear search? Lists are tiny (a handful of tokens); a normalised
+// {ids, entities} shape (createEntityAdapter) would be the scalable choice.
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 // The Token model used across the whole app (table, Pulse cards, WebSocket payloads).
-// WHY an exported Token interface (cross-Q): one shared contract between the REST client, the
-// table, the Pulse cards, the Redux store and the WebSocket payload.
+// WHY an exported Token interface: one shared contract between the REST client, the table, the
+// Pulse cards, the Redux store and the WebSocket payload.
 export interface Token {
   // String id (symbol-independent).
   id: string;
@@ -85,16 +81,16 @@ const tokensSlice = createSlice({
   // the changes and produces a NEW immutable state.
   reducers: {
     // setTokens: replace the entire list (used after the REST fetch).
-    // HONEST NOTE: this REPLACES the whole array - favourites (isFavorite), simulated price ticks
-    // and tokens added by the WebSocket are lost whenever the REST data changes. A merge-by-id
-    // would preserve them.
+    // NOTE: this REPLACES the whole array - favourites (isFavorite), simulated price ticks and
+    // tokens added by the WebSocket are lost whenever the REST data changes. A merge-by-id would
+    // preserve them.
     setTokens: (state, action: PayloadAction<Token[]>) => {
       // 'Mutating' the draft is allowed here because of Immer.
       state.tokens = action.payload;
     },
     // addNewToken: used when the WebSocket delivers a new token.
-    // WHY check for duplicates (cross-Q): Pusher can redeliver an event (reconnect) and the
-    // broadcast route can be hit twice; the id check keeps the list free of duplicate rows.
+    // WHY check for duplicates: Pusher can redeliver an event (reconnect) and the broadcast route
+    // can be hit twice; the id check keeps the list free of duplicate rows.
     addNewToken: (state, action: PayloadAction<Token>) => {
       // Check whether the id is already in the list, so a duplicate event cannot create a second
       // row.
@@ -109,8 +105,8 @@ const tokensSlice = createSlice({
       }
     },
     // updateTokenPrice: change one token's price and 24-hour change (used by the 3-second ticker).
-    // WHY the payload carries id + price + change only (cross-Q): the ticker updates just those two
-    // fields, so the action stays tiny and the reducer cannot accidentally change other fields.
+    // WHY the payload carries id + price + change only: the ticker updates just those two fields,
+    // so the action stays tiny and the reducer cannot accidentally change other fields.
     updateTokenPrice: (state, action: PayloadAction<{ id: string; price: number; priceChange24h: number }>) => {
       // Find the token by id (a linear search).
       const token = state.tokens.find((t) => t.id === action.payload.id);

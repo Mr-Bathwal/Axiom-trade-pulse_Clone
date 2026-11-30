@@ -1,9 +1,6 @@
 #!/bin/bash
 # FILE: scripts/register-webhook.sh - THE BASH/curl VERSION of register-mobula-webhook.ts: POST a
 # webhook registration to Mobula.
-# KEYWORDS: shell variables, `${VAR:0:8}` substring (prints only the first 8 chars of the key), curl
-# -X POST with a JSON body, piping to jq for pretty printing, `|| echo ""` so a failing jq does not
-# abort.
 # SECURITY WARNING: the Mobula API key and a temporary ngrok URL are HARD-CODED on the next lines. A
 # committed key is a leaked key - rotate it in the Mobula dashboard, load it from the environment
 # instead (e.g. MOBULA_API_KEY=... in .env.local, then `source`/export it), and remove it from git

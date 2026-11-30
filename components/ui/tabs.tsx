@@ -1,5 +1,5 @@
 // FILE: components/ui/tabs.tsx - tab pieces on Radix Tabs (keyboard arrows, roles and aria-selected
-// for free). KEYWORDS: Root (state), List, Trigger (the tab buttons), Content (the panels).
+// for free).
 // 'use client'.
 "use client"
 

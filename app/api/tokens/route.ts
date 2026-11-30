@@ -1,33 +1,27 @@
 // =====================================================================================
-// FILE: app/api/tokens/route.ts  -  THE REST LAYER ("REST API integration", CV keyword): a Next.js
-// ROUTE HANDLER
+// FILE: app/api/tokens/route.ts - THE REST LAYER ("REST API integration"): a Next.js ROUTE HANDLER
 // =====================================================================================
-// KEYWORDS: Route Handler (app/api/.../route.ts exporting GET), server-side fetch to CoinGecko,
-// `next: { revalidate: 30 }`
-//           (30-second cache shared by all visitors), response mapping to the app's Token shape,
-// graceful fallback to mock
-//           data, NextResponse.json, no CORS and no API key in the browser.
-// HONEST NOTES: the three Pulse lanes are assigned by LIST POSITION (thirds), the holders count is
-// random, and a failure
+// NOTES: the three Pulse lanes are assigned by LIST POSITION (thirds), the holders count is random,
+// and a failure
 // returns a few mock tokens instead of an error.
 // NextResponse builds JSON responses in route handlers.
-// CROSS-QUESTIONS ON THIS FILE (brief answers):
-//  Q: WHY proxy CoinGecko through our own route?  A: CORS (the browser cannot always call it),
-// hiding any future API key, and server-side caching (next.revalidate = 30 s) so many visitors cost
-// ONE upstream call (CoinGecko's free tier is rate-limited).
-//  Q: What happens when CoinGecko fails?  A: the catch block returns a mock list so the UI never
-// breaks (and the client has its own fallback too).
-//  Q: Which fields are real?  A: id/price/24h change/volume/market cap/logo come from CoinGecko;
-// `holders` is random, `liquidity` reuses volume, `category` is assigned by position (demo rule)
-// and `chain` is hard-coded 'solana'.
+// DESIGN NOTES ON THIS FILE:
+//  WHY proxy CoinGecko through our own route? CORS (the browser cannot always call it), hiding any
+// future API key, and server-side caching (next.revalidate = 30 s) so many visitors cost ONE
+// upstream call (CoinGecko's free tier is rate-limited).
+//  What happens when CoinGecko fails? The catch block returns a mock list so the UI never breaks
+// (and the client has its own fallback too).
+//  Which fields are real? Id/price/24h change/volume/market cap/logo come from CoinGecko; `holders`
+// is random, `liquidity` reuses volume, `category` is assigned by position (demo rule) and `chain`
+// is hard-coded 'solana'.
 import { NextResponse } from 'next/server';
 
 // Base URL of the public CoinGecko API (no key needed on the free tier).
 const COINGECKO_API_BASE = 'https://api.coingecko.com/api/v3';
 
 // The CoinGecko ids of the tokens to show (the 'universe' of the demo).
-// WHY a fixed list of ids (cross-Q): the demo shows a curated 'Solana ecosystem' universe instead
-// of the whole market.
+// WHY a fixed list of ids: the demo shows a curated 'Solana ecosystem' universe instead of the
+// whole market.
 const TOKEN_IDS = [
   'solana',
   'bonk',
@@ -118,8 +112,8 @@ export async function GET() {
       // Build the Token object.
       return {
         // id is the position as text.
-        // HONEST NOTE: id is just the POSITION in the list (1, 2, 3 ...), so it is only stable
-        // while the order is stable.
+        // NOTE: id is just the POSITION in the list (1, 2, 3 ...), so it is only stable while the
+        // order is stable.
         id: String(index + 1),
         // symbol upper-cased; `?.` and `??` guard against missing fields.
         symbol: coin.symbol?.toUpperCase() ?? '',

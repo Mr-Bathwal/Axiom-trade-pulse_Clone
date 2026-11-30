@@ -2,14 +2,9 @@
 // FILE: components/charts/mini-chart.tsx  -  A TINY AREA CHART USING TRADINGVIEW'S "lightweight-
 // charts" (imperative canvas library)
 // =====================================================================================
-// KEYWORDS: wrapping an IMPERATIVE library in React (create in an effect, store in refs, remove in
-// cleanup), refs instead of state for the chart/series objects, create ONCE then only update data,
-// requestAnimationFrame + setTimeout to wait until the container has a size, live append
-// (series.update) vs full replace (series.setData).
-// HONEST NOTE: not mounted by the current pages (the table uses the plain SVG SparklineChart
-// instead).
-// WHY an effect + refs (cross-Q): the chart lives on a canvas outside React's virtual DOM; React
-// must only create/destroy it, never re-render it.
+// NOTE: not mounted by the current pages (the table uses the plain SVG SparklineChart instead).
+// WHY an effect + refs: the chart lives on a canvas outside React's virtual DOM; React must only
+// create/destroy it, never re-render it.
 // 'use client': canvas + DOM measurement.
 'use client';
 
@@ -60,8 +55,8 @@ export function MiniChart({
     let mounted = true;
     let chartCreated = false;
 
-    // WHY rAF + timeout (cross-Q): the container must be attached AND measured before createChart,
-    // otherwise the canvas is 0x0; waiting a frame plus 100 ms is a pragmatic stability trick.
+    // WHY rAF + timeout: the container must be attached AND measured before createChart, otherwise
+    // the canvas is 0x0; waiting a frame plus 100 ms is a pragmatic stability trick.
     // Use requestAnimationFrame + setTimeout for better timing
     const rafId = requestAnimationFrame(() => {
       const timeoutId = setTimeout(() => {

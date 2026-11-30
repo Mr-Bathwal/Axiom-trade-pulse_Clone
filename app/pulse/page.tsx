@@ -1,19 +1,8 @@
 // =====================================================================================
 // FILE: app/pulse/page.tsx  -  THE /pulse PAGE: THREE COLUMNS OF TOKEN CARDS, FED BY THE WEBSOCKET
 // =====================================================================================
-// KEYWORDS: App Router page (default export = route), usePusherTokenUpdates (WebSocket hook),
-// useQuery (REST, 30 s), Redux store,
-//           useMemo category split (new / final-stretch / migrated), TokenCard, 3-column CSS grid.
-// THREE DATA SOURCES FEED THE SAME REDUX STORE on this page:
-//   (1) REST   - useQuery(fetchTokens) every 30 s -> setTokens (replaces the list)
-//   (2) WS     - usePusherTokenUpdates() -> Pusher channel events -> updateTokenPrice (needs
-// something to BROADCAST: POST /api/broadcast,
-//                the Pusher webhook or scripts/mobula-poller.ts; with nobody publishing, no
-// WebSocket event ever arrives)
-//   (3) LOCAL  - the setInterval below that calls simulatePriceUpdate every 3 s (so the page still
-// moves with no server).
-// HONEST NOTE: the comments in the docblock say "updates every 3s via Pusher" - the 3-second
-// movement is the LOCAL simulation (3).
+// NOTE: the comments in the docblock say "updates every 3s via Pusher" - the 3-second movement is
+// the LOCAL simulation (3).
 //              P1/P2/P3 buttons and the '0' counters in the headers are decorative (no handlers,
 // static text).
 /**
@@ -166,8 +155,6 @@ export default function PulsePage() {
   // list.map(token => <TokenCard key={token.id} token={token} />) : <empty message>}`.
   //   - key={token.id} is the stable React key so a card is updated in place, not re-mounted, when
   // its price changes.
-  //   KEYWORDS: conditional rendering (ternary), .map with key, empty state, CSS grid + Tailwind
-  // divide-x.
   return (
     <div className="min-h-screen bg-[#0a0a0f] pb-16">
       {/* Header with title and controls */}

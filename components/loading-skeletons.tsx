@@ -1,12 +1,9 @@
 // FILE: components/loading-skeletons.tsx - PLACEHOLDER ('SKELETON') SCREENS that mimic the real
 // layout while data loads
-// KEYWORDS: skeleton loading / perceived performance, layout-shift prevention (same dimensions as
-// the real thing), Array.from({length: n}) to repeat a block, reusable <Skeleton> primitive (a
-// pulsing grey box).
-// WHY SKELETONS (cross-Q): a spinner says 'wait'; a skeleton shows WHERE content will appear, which
-// feels faster and avoids the page jumping when data lands.
-// HONEST NOTE: these components are exported but the pages in this repo currently show a spinner
-// while loading, so they are not mounted.
+// WHY SKELETONS: a spinner says 'wait'; a skeleton shows WHERE content will appear, which feels
+// faster and avoids the page jumping when data lands.
+// NOTE: these components are exported but the pages in this repo currently show a spinner while
+// loading, so they are not mounted.
 /**
  * Skeleton Loading Components
  * 

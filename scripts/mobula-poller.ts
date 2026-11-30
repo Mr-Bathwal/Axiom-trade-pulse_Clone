@@ -5,28 +5,21 @@
 // =====================================================================================
 // (The name says 'mobula' because the first version used that API. It now polls DEXScreener, with
 // CoinGecko as a fallback.)
-// KEYWORDS: polling every 45 s (setInterval), Set<string> for DEDUPLICATION (seen ids), prime the
-// set at startup so old
-//           tokens are not re-broadcast, fallback data source, Pusher SERVER SDK
-// trigger('pulse','token.created',...),
-//           environment validation (process.exit(1)), graceful shutdown (SIGINT / SIGTERM), tsx to
-// run TypeScript directly.
 // RUN: `npm run poller`. FLOW: fetch pairs -> skip ids already seen -> map to the app's Token shape
 // -> publish to Pusher
 // -> Pusher pushes it over WebSockets to every browser on the Pulse page.
-// CROSS-QUESTIONS ON THIS FILE (brief answers):
-//  Q: What is this process and where does it run?  A: a long-running Node script (`npm run poller`,
+// DESIGN NOTES ON THIS FILE:
+//  What is this process and where does it run? A long-running Node script (`npm run poller`,
 // executed by tsx) that is NOT part of the Next.js server. It polls public APIs and PUBLISHES new
 // tokens to Pusher, which pushes them to every open /pulse tab.
-//  Q: Why polling and not webhooks?  A: free APIs (DEXScreener, CoinGecko) offer no push, so we
-// poll; the webhook route (/api/broadcast) exists for providers that DO push (Mobula).
-//  Q: How are duplicates avoided?  A: an in-memory Set of seen ids; the first batch is loaded
-// silently at startup so we do not 'broadcast' tokens that already existed. LIMIT: the Set is lost
-// on restart.
-//  Q: What if the poll takes longer than the interval?  A: setInterval would start an overlapping
-// run; a recursive setTimeout (schedule the next run after the previous finishes) would be safer.
-//  Q: Naming oddity?  A: types and log text still say 'Mobula' from an earlier integration; the
-// sources are now DEXScreener + CoinGecko.
+//  Why polling and not webhooks? Free APIs (DEXScreener, CoinGecko) offer no push, so we poll; the
+// webhook route (/api/broadcast) exists for providers that DO push (Mobula).
+//  How are duplicates avoided? An in-memory Set of seen ids; the first batch is loaded silently at
+// startup so we do not 'broadcast' tokens that already existed. LIMIT: the Set is lost on restart.
+//  What if the poll takes longer than the interval? SetInterval would start an overlapping run; a
+// recursive setTimeout (schedule the next run after the previous finishes) would be safer. Naming
+// oddity? Types and log text still say 'Mobula' from an earlier integration; the sources are now
+// DEXScreener + CoinGecko.
 /**
  * Free Token Discovery Poller
  * 
@@ -56,8 +49,8 @@ const DEXSCREENER_API = 'https://api.dexscreener.com/latest/dex';
 // CoinGecko: the fallback source.
 const COINGECKO_API = 'https://api.coingecko.com/api/v3';
 // Poll every 45 seconds to respect free-tier rate limits.
-// WHY 45 s (cross-Q): the free tiers are rate limited (CoinGecko especially); polling more often
-// risks 429 responses.
+// WHY 45 s: the free tiers are rate limited (CoinGecko especially); polling more often risks 429
+// responses.
 const POLL_INTERVAL = 45000; // 45 seconds (to respect free tier rate limits)
 // Chain to focus on.
 const BLOCKCHAIN = 'solana'; // Focus on Solana chain
@@ -210,8 +203,8 @@ async function fetchFromCoinGecko(): Promise<MobulaToken[]> {
       // holders is random demo data.
       holders: Math.floor(Math.random() * 10000),
       // (The chain here is labelled 'ethereum', which is inconsistent with the rest of the file.)
-      // HONEST NOTE: the CoinGecko fallback tags tokens 'ethereum', while the rest of the app (and
-      // the DEXScreener path) is Solana - an inconsistency of the demo data.
+      // NOTE: the CoinGecko fallback tags tokens 'ethereum', while the rest of the app (and the
+      // DEXScreener path) is Solana - an inconsistency of the demo data.
       blockchain: 'ethereum',
       logo: coin.image,
       createdAt: new Date().toISOString()

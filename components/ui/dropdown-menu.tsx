@@ -1,9 +1,5 @@
 // FILE: components/ui/dropdown-menu.tsx - A FULL DROPDOWN-MENU KIT ON RADIX (menu, items,
 // checkbox/radio items, submenus, labels, separators, shortcuts).
-// KEYWORDS: Radix DropdownMenu compound parts, forwardRef everywhere, Portal, submenus
-// (Sub/SubTrigger/SubContent), checkbox and radio items (state shown with an indicator), `inset`
-// padding option. Not used by the current pages - it is the standard shadcn component kept in the
-// kit.
 "use client"
 
 import * as React from "react"

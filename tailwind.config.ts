@@ -1,8 +1,5 @@
 // FILE: tailwind.config.ts - TAILWIND THEME CONFIG (colours as CSS variables, class-based dark
 // mode, content globs)
-// KEYWORDS: darkMode: 'class' (dark styles apply when <html> has the `dark` class), `content` globs
-// (which files Tailwind scans for class names), semantic colour tokens mapped to CSS variables
-// (shadcn/ui convention), `satisfies Config` (type-check without widening).
 // NOTE: Tailwind v4 is also configured through CSS (@theme / @import 'tailwindcss' in globals.css)
 // and the PostCSS plugin; this file is the v3-style config kept alongside.
 // Type-only import of Tailwind's config type.

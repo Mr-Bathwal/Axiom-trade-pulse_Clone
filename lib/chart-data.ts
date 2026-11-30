@@ -1,6 +1,6 @@
 // FILE: lib/chart-data.ts - TWO MOCK DATA GENERATORS for charts (24 hourly points and N daily
-// points). HONEST NOTE: both use Math.random(), so the series CHANGES each call; they are demo
-// data, not market history, and are not used by the mounted pages.
+// points). NOTE: both use Math.random(), so the series CHANGES each call; they are demo data, not
+// market history, and are not used by the mounted pages.
 // Token type.
 import { Token } from '@/store/tokensSlice';
 

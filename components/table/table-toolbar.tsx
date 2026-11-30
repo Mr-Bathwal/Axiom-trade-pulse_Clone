@@ -2,11 +2,6 @@
 // FILE: components/table/table-toolbar.tsx  -  SEARCH + ACTION BUTTONS + FILTERS BAR ABOVE THE
 // TABLE
 // =====================================================================================
-// KEYWORDS: controlled component / "lifting state up" - this component owns NO state. Every value
-// comes in as a prop and every
-//           change goes out through a callback prop (onSearchChange, onPriceRangeChange ...). The
-// parent (TradingTable) owns the state.
-//           Composition: <TableSearch/> and <TableFilters/> are smaller child components.
 // NOTE: there is NO debounce - filtering runs on every keystroke (cheap here because the list is
 // only a handful of tokens).
 // 'use client': the buttons use onClick handlers, so it is a Client Component.

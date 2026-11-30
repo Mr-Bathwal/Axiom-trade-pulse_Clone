@@ -1,5 +1,4 @@
-// FILE: components/ui/input.tsx - the styled text input. KEYWORDS: forwardRef (callers/forms can
-// focus it), React.ComponentProps<'input'> (all native input attributes), cn() merge.
+// FILE: components/ui/input.tsx - the styled text input.
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
